@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\ActivateLicense;
 use App\Models\AppLicense;
 use App\Models\User;
 use App\Services\AppLicenseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AppLicenseTest extends TestCase
@@ -137,5 +139,38 @@ class AppLicenseTest extends TestCase
         $user = User::query()->whereHas('roles', fn ($q) => $q->where('name', 'Super Admin'))->firstOrFail();
 
         $this->actingAs($user)->get('/admin')->assertRedirect(route('filament.admin.pages.license'));
+    }
+
+    public function test_license_page_renders_and_activates(): void
+    {
+        $this->seed();
+        $user = User::query()->whereHas('roles', fn ($q) => $q->where('name', 'Super Admin'))->firstOrFail();
+
+        Http::fake(['lisensi.test/*' => Http::response($this->validPayload())]);
+
+        $this->actingAs($user)->get('/admin/license')
+            ->assertOk()
+            ->assertSee('Item Purchase Code')
+            ->assertSee('Masa berlaku');
+
+        Livewire::actingAs($user)
+            ->test(ActivateLicense::class)
+            ->set('data.code', self::CODE)
+            ->call('activate')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('app_licenses', ['code' => self::CODE, 'status' => 'active']);
+    }
+
+    public function test_license_page_shows_nonaktif_when_check_is_off(): void
+    {
+        $this->seed();
+        config(['dekorasi.license.enabled' => false]);
+        $user = User::query()->whereHas('roles', fn ($q) => $q->where('name', 'Super Admin'))->firstOrFail();
+
+        $this->actingAs($user)->get('/admin/license')
+            ->assertOk()
+            ->assertSee('Nonaktif')
+            ->assertDontSee('Tidak aktif');
     }
 }

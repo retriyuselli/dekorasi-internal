@@ -2,14 +2,27 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\User;
 use App\Services\AppLicenseService;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Dashboard;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
+/**
+ * @property-read Schema $form
+ */
 class ActivateLicense extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
@@ -24,40 +37,32 @@ class ActivateLicense extends Page
 
     protected static ?int $navigationSort = 99;
 
-    protected string $view = 'filament.pages.activate-license';
-
-    public string $code = '';
+    /**
+     * @var array<string, mixed>|null
+     */
+    public ?array $data = [];
 
     public function mount(): void
     {
         $service = app(AppLicenseService::class);
-        $this->code = (string) ($service->current()?->code ?? '');
+        $this->form->fill([
+            'code' => (string) ($service->current()?->code ?? ''),
+        ]);
         $service->status(reverify: true, force: true);
-    }
-
-    /**
-     * @return array{valid: bool, status: string, message: string, license: mixed, days_remaining: ?int}
-     */
-    public function getLicenseStatusProperty(): array
-    {
-        return app(AppLicenseService::class)->status(false);
     }
 
     public static function canAccess(): bool
     {
-        return auth()->check();
+        $user = auth()->user();
+
+        return $user instanceof User;
     }
 
     public function activate(): void
     {
-        $this->validate([
-            'code' => ['required', 'uuid'],
-        ], [
-            'code.required' => 'Item Purchase Code wajib diisi.',
-            'code.uuid' => 'Format kode tidak valid. Gunakan UUID dari maknafinance.id.',
-        ]);
+        $state = $this->form->getState();
 
-        $result = app(AppLicenseService::class)->activate($this->code, request()->getHost());
+        $result = app(AppLicenseService::class)->activate((string) $state['code'], request()->getHost());
 
         if (! $result['valid']) {
             Notification::make()
@@ -76,5 +81,100 @@ class ActivateLicense extends Page
             ->send();
 
         $this->redirect(Dashboard::getUrl());
+    }
+
+    /**
+     * @return array{valid: bool, status: string, message: string, license: mixed, days_remaining: ?int}
+     */
+    private function licenseStatus(): array
+    {
+        return app(AppLicenseService::class)->status(false);
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                TextInput::make('code')
+                    ->label('Item Purchase Code')
+                    ->helperText('Masukkan kode dari maknafinance.id setelah pembayaran. Tanggal mulai dan selesai diisi otomatis dari server.')
+                    ->placeholder('ac15dc7f-6067-4f4a-b294-4344e44fcf59')
+                    ->required()
+                    ->extraInputAttributes(['class' => 'font-mono'])
+                    ->validationMessages([
+                        'required' => 'Item Purchase Code wajib diisi.',
+                    ]),
+            ])
+            ->statePath('data');
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        $status = $this->licenseStatus();
+        $license = $status['license'] ?? null;
+        $valid = $status['valid'] ?? false;
+        $days = $status['days_remaining'] ?? null;
+
+        $daysText = match (true) {
+            $days === null => '-',
+            $days < 0 => 'Habis '.abs($days).' hari lalu',
+            default => $days.' hari',
+        };
+
+        $details = $license
+            ? '<dl style="display:grid;gap:.75rem;margin:0">'
+                .$this->row('Perusahaan', e($license->company_name ?: '-'))
+                .$this->row('Tanggal selesai', e($license->ends_at?->translatedFormat('d M Y') ?: '-'))
+                .$this->row('Sisa waktu', e($daysText))
+                .'</dl>'
+            : '<p style="margin:0;opacity:.7">Belum ada lisensi yang aktif.</p>';
+
+        $statusCallout = Callout::make($valid ? 'Aktif' : 'Tidak aktif')
+            ->description($status['message'] ?? '');
+        $statusCallout = match (true) {
+            ($status['status'] ?? null) === 'disabled' => Callout::make('Nonaktif')
+                ->description($status['message'] ?? '')
+                ->info(),
+            $valid => $statusCallout->success(),
+            default => $statusCallout->danger(),
+        };
+
+        return $schema
+            ->components([
+                Section::make('Item Purchase Code')
+                    ->icon(Heroicon::OutlinedKey)
+                    ->description('Kode lisensi yang dipakai untuk mengaktifkan ERP Dekorasi.')
+                    ->schema([
+                        EmbeddedSchema::make('form'),
+                    ])
+                    ->footer([
+                        Actions::make([
+                            Action::make('activate')
+                                ->label('Aktivasi / Perpanjang')
+                                ->icon(Heroicon::OutlinedKey)
+                                ->submit('activate'),
+                        ])->key('license-actions'),
+                    ])
+                    ->columnSpan(2),
+
+                Section::make('Masa berlaku')
+                    ->icon(Heroicon::OutlinedCalendarDays)
+                    ->schema([
+                        $statusCallout,
+                        Placeholder::make('detail')
+                            ->label('')
+                            ->content(new HtmlString($details)),
+                    ])
+                    ->columnSpan(1),
+            ])
+            ->columns(3);
+    }
+
+    private function row(string $label, string $value): string
+    {
+        return '<div style="display:flex;justify-content:space-between;gap:.75rem">'
+            .'<dt style="opacity:.7">'.e($label).'</dt>'
+            .'<dd style="margin:0;font-weight:600;text-align:right">'.$value.'</dd>'
+            .'</div>';
     }
 }
