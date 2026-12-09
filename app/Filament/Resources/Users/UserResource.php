@@ -9,14 +9,13 @@ use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Models\User;
 use App\Support\Roles;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -49,7 +48,7 @@ class UserResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Akun')
+                Section::make('Akun')->icon(Heroicon::OutlinedUserCircle)->description('Nama, email, peran, dan status akun untuk masuk ke admin.')
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255),
                         TextInput::make('email')->label('Email')->email()->required()->maxLength(255)->unique(ignoreRecord: true),
@@ -83,22 +82,8 @@ class UserResource extends Resource
                         Toggle::make('is_active')->label('Aktif')->default(true),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Akun')
-                    ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('email')->label('Email'),
-                        TextEntry::make('roles.name')->label('Peran')->badge(),
-                        IconEntry::make('is_active')->label('Aktif')->boolean(),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -114,10 +99,12 @@ class UserResource extends Resource
                 TernaryFilter::make('is_active')->label('Aktif'),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make()
-                    ->visible(fn (User $record): bool => auth()->user()?->isNot($record) ?? false),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make()
+                        ->visible(fn (User $record): bool => auth()->user()?->isNot($record) ?? false),
+                ]),
             ]);
     }
 

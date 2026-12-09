@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Warehouses\RelationManagers;
 
 use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -74,13 +75,15 @@ class LocationsRelationManager extends RelationManager
                 CreateAction::make(),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make()->before(function (WarehouseLocation $record, DeleteAction $action): void {
-                    if ($record->stocks()->exists()) {
-                        Notification::make()->title('Penempatan masih berisi barang.')->danger()->send();
-                        $action->halt();
-                    }
-                }),
+                ActionGroup::make([
+                    EditAction::make(),
+                    DeleteAction::make()->before(function (WarehouseLocation $record, DeleteAction $action): void {
+                        if ($record->stocks()->exists()) {
+                            Notification::make()->title('Penempatan masih berisi barang.')->danger()->send();
+                            $action->halt();
+                        }
+                    }),
+                ]),
             ]);
     }
 }

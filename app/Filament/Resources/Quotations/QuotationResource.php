@@ -1,0 +1,331 @@
+<?php
+
+namespace App\Filament\Resources\Quotations;
+
+use App\Enums\QuotationStatus;
+use App\Filament\RelationManagers\ActivitiesRelationManager;
+use App\Filament\Resources\Invoices\InvoiceResource;
+use App\Filament\Resources\Quotations\Pages\CreateQuotation;
+use App\Filament\Resources\Quotations\Pages\EditQuotation;
+use App\Filament\Resources\Quotations\Pages\ListQuotations;
+use App\Filament\Resources\Quotations\Pages\ViewQuotation;
+use App\Models\Invoice;
+use App\Models\Product;
+use App\Models\Quotation;
+use App\Modules\Sales\Actions\CalculateDocumentTotals;
+use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
+use App\Support\Money;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
+
+class QuotationResource extends Resource
+{
+    protected static ?string $model = Quotation::class;
+
+    protected static ?string $navigationLabel = 'Penawaran';
+
+    protected static ?string $modelLabel = 'penawaran';
+
+    protected static ?string $pluralModelLabel = 'Penawaran';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Penjualan & Proyek';
+
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
+
+    protected static ?int $navigationSort = 5;
+
+    protected static ?string $recordTitleAttribute = 'number';
+
+    public static function canEdit(Model $record): bool
+    {
+        return $record instanceof Quotation
+            && $record->status->isEditable()
+            && parent::canEdit($record);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Data penawaran')
+                    ->description('Pilih proyek, status, dan masa berlaku. Nomor dibuat otomatis setelah disimpan.')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->schema([
+                        Select::make('project_id')
+                            ->label('Proyek')
+                            ->relationship('project', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->native(false),
+                        Select::make('status')
+                            ->label('Status')
+                            ->options(QuotationStatus::options())
+                            ->default(QuotationStatus::Draft->value)
+                            ->required()
+                            ->native(false)
+                            ->helperText('Setelah disetujui, penawaran tidak bisa diubah lagi.'),
+                        DatePicker::make('issue_date')
+                            ->label('Tanggal penawaran')
+                            ->default(now())
+                            ->required()
+                            ->native(false)
+                            ->displayFormat('d M Y'),
+                        DatePicker::make('valid_until')
+                            ->label('Berlaku sampai')
+                            ->native(false)
+                            ->displayFormat('d M Y'),
+                        TextInput::make('discount')
+                            ->label('Diskon')
+                            ->numeric()
+                            ->minValue(0)
+                            ->default(0)
+                            ->prefix('Rp')
+                            ->live(onBlur: true),
+                        TextInput::make('tax_percent')
+                            ->label('PPN')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->default(0)
+                            ->suffix('%')
+                            ->live(onBlur: true),
+                        Textarea::make('terms')
+                            ->label('Syarat & ketentuan')
+                            ->rows(3)
+                            ->columnSpanFull(),
+                        Textarea::make('notes')
+                            ->label('Catatan internal')
+                            ->helperText('Tidak ikut tercetak pada penawaran.')
+                            ->rows(2)
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(['default' => 1, 'md' => 2]),
+
+                Section::make('Rincian harga')
+                    ->description('Pilih produk agar uraian, harga jual, dan harga modal terisi otomatis, lalu sesuaikan bila perlu.')
+                    ->icon(Heroicon::OutlinedListBullet)
+                    ->schema([
+                        Repeater::make('items')
+                            ->label('Baris')
+                            ->live()
+                            ->defaultItems(1)
+                            ->addActionLabel('Tambah baris')
+                            ->reorderable(false)
+                            ->columns(['default' => 1, 'sm' => 2, 'xl' => 6])
+                            ->schema([
+                                Select::make('product_id')
+                                    ->label('Produk')
+                                    ->options(fn (): array => Product::query()->orderBy('name')->get()
+                                        ->mapWithKeys(fn (Product $product): array => [$product->id => $product->name.' · '.Money::rupiah($product->sell_price)])
+                                        ->all())
+                                    ->searchable()
+                                    ->native(false)
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, $state): void {
+                                        $product = filled($state) ? Product::query()->with('components.vendorItem')->find($state) : null;
+
+                                        if ($product) {
+                                            $set('description', $product->name);
+                                            $set('unit_price', (float) $product->sell_price);
+                                            $set('cost_price', (float) $product->costTotal());
+                                        }
+                                    })
+                                    ->columnSpan(['default' => 1, 'sm' => 2, 'xl' => 2]),
+                                TextInput::make('description')
+                                    ->label('Uraian')
+                                    ->maxLength(255)
+                                    ->columnSpan(['default' => 1, 'sm' => 2, 'xl' => 2]),
+                                TextInput::make('quantity')
+                                    ->label('Jumlah')
+                                    ->numeric()
+                                    ->minValue(0.01)
+                                    ->default(1)
+                                    ->live(onBlur: true),
+                                TextInput::make('unit_price')
+                                    ->label('Harga jual')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->prefix('Rp')
+                                    ->live(onBlur: true),
+                                TextInput::make('cost_price')
+                                    ->label('Harga modal')
+                                    ->helperText('Internal')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->prefix('Rp'),
+                            ]),
+                        Placeholder::make('summary')
+                            ->label('Ringkasan')
+                            ->content(fn (Get $get): HtmlString => self::summaryHtml($get)),
+                        Placeholder::make('gross_profit')
+                            ->label('Laba kotor (internal)')
+                            ->helperText('Hanya untuk tim. Tidak ikut tercetak.')
+                            ->content(fn (?Quotation $record): string => Money::rupiah($record?->grossProfit()))
+                            ->visible(fn (?Quotation $record): bool => filled($record)),
+                    ]),
+            ])
+            ->columns(1);
+    }
+
+    /**
+     * Ringkasan total yang ikut berubah saat baris atau diskon diubah.
+     */
+    public static function summaryHtml(Get $get): HtmlString
+    {
+        $totals = CalculateDocumentTotals::execute(
+            $get('items') ?? [],
+            $get('discount'),
+            $get('tax_percent'),
+        );
+
+        $row = fn (string $label, string $value): string => '<div class="decora-summary-row"><span>'.e($label).'</span><strong>'.e($value).'</strong></div>';
+
+        return new HtmlString(
+            '<div class="decora-summary">'
+            .$row('Subtotal', Money::rupiah($totals['subtotal']))
+            .$row('Diskon', Money::rupiah($totals['discount']))
+            .$row('PPN', Money::rupiah($totals['tax_amount']))
+            .'<div class="decora-summary-row decora-summary-total"><span>Total</span><strong>'.e(Money::rupiah($totals['total'])).'</strong></div>'
+            .'</div>'
+        );
+    }
+
+    /**
+     * Menghitung ulang total dan menyiapkan baris agar disimpan terpisah.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>}
+     */
+    public static function splitForSave(array $data): array
+    {
+        $totals = CalculateDocumentTotals::execute(
+            $data['items'] ?? [],
+            $data['discount'] ?? 0,
+            $data['tax_percent'] ?? 0,
+        );
+
+        unset($data['items']);
+
+        $data['discount'] = $totals['discount'];
+        $data['subtotal'] = $totals['subtotal'];
+        $data['tax_amount'] = $totals['tax_amount'];
+        $data['total'] = $totals['total'];
+
+        return [$data, $totals['lines']];
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->stackedOnMobile()
+            ->columns([
+                TextColumn::make('number')->label('Nomor')->searchable(),
+                TextColumn::make('project.name')->label('Proyek')->searchable()->wrap(),
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->formatStateUsing(fn (QuotationStatus $state): string => $state->label())
+                    ->color(fn (QuotationStatus $state): string => $state->color()),
+                TextColumn::make('issue_date')->label('Tanggal')->date('d M Y')->sortable(),
+                TextColumn::make('total')->label('Total')->formatStateUsing(fn ($state): string => Money::rupiah($state))->sortable(),
+            ])
+            ->defaultSort('issue_date', 'desc')
+            ->filters([
+                SelectFilter::make('status')->label('Status')->options(QuotationStatus::options()),
+                TrashedFilter::make(),
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                    RestoreAction::make(),
+                ]),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    RestoreBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function printAction(): Action
+    {
+        return Action::make('print')
+            ->label('Cetak')
+            ->icon(Heroicon::OutlinedPrinter)
+            ->url(fn (Quotation $record): string => route('decora.print.quotation', $record))
+            ->openUrlInNewTab();
+    }
+
+    public static function invoiceAction(): Action
+    {
+        return Action::make('createInvoice')
+            ->label('Buat invoice')
+            ->icon(Heroicon::OutlinedReceiptPercent)
+            ->requiresConfirmation()
+            ->modalHeading('Buat invoice dari penawaran')
+            ->modalDescription('Isi dan total penawaran disalin ke invoice baru. Penawaran yang sudah diinvoice tidak bisa diinvoice lagi.')
+            ->visible(fn (Quotation $record): bool => self::canCreateInvoice($record))
+            ->action(function (Quotation $record) {
+                $invoice = app(CreateInvoiceFromQuotation::class)->execute($record);
+
+                return redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
+            });
+    }
+
+    public static function canCreateInvoice(Quotation $record): bool
+    {
+        $user = auth()->user();
+
+        return $record->status === QuotationStatus::Approved
+            && ! Invoice::query()->where('quotation_id', $record->id)->exists()
+            && (bool) $user?->can('create', Invoice::class);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            ActivitiesRelationManager::class,
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListQuotations::route('/'),
+            'create' => CreateQuotation::route('/create'),
+            'view' => ViewQuotation::route('/{record}'),
+            'edit' => EditQuotation::route('/{record}/edit'),
+        ];
+    }
+}

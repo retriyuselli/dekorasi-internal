@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Categories\RelationManagers;
 
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Models\Category;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -73,10 +74,12 @@ class ChildrenRelationManager extends RelationManager
                 CreateAction::make(),
             ])
             ->recordActions([
-                ViewAction::make()
-                    ->url(fn (Category $record): string => CategoryResource::getUrl('view', ['record' => $record])),
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    ViewAction::make()
+                        ->url(fn (Category $record): string => CategoryResource::getUrl('view', ['record' => $record])),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ]),
             ]);
     }
 }

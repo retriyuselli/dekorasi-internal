@@ -9,16 +9,16 @@ use App\Filament\Resources\Items\Pages\ListItems;
 use App\Filament\Resources\Items\Pages\ViewItem;
 use App\Models\Item;
 use App\Support\Money;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -44,7 +44,7 @@ class ItemResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -52,7 +52,7 @@ class ItemResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data barang')
+                Section::make('Data barang')->icon(Heroicon::OutlinedCube)->description('Barang dekorasi milik perusahaan. Kode disimpan dalam huruf besar.')
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255),
                         TextInput::make('code')
@@ -86,28 +86,16 @@ class ItemResource extends Resource
                         Textarea::make('notes')->label('Catatan')->rows(3)->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data barang')
+                Section::make('Ringkasan')->icon(Heroicon::OutlinedChartBar)
+                    ->visible(fn (?Item $record): bool => filled($record))
                     ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('code')->label('Kode'),
-                        TextEntry::make('category.name')->label('Kategori'),
-                        TextEntry::make('unit.name')->label('Satuan')->formatStateUsing(fn (Item $record): string => $record->unit ? $record->unit->name.' ('.$record->unit->symbol.')' : '—'),
-                        TextEntry::make('vendor.name')->label('Pemasok')->placeholder('—'),
-                        IconEntry::make('is_active')->label('Aktif')->boolean(),
-                        TextEntry::make('stock_nominal')
-                            ->label('Nominal tersimpan')
-                            ->state(fn (Item $record): string => Money::rupiah($record->stocks()->sum('nominal'))),
-                        TextEntry::make('notes')->label('Catatan')->placeholder('—')->columnSpanFull(),
+                        Placeholder::make('stock')
+                            ->label('Nilai stok di gudang')
+                            ->content(fn (?Item $record): string => Money::rupiah($record->stocks()->sum('nominal'))),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -127,14 +115,16 @@ class ItemResource extends Resource
                 TernaryFilter::make('is_active')->label('Aktif'),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make()->before(function (Item $record, DeleteAction $action): void {
-                    if ($record->stocks()->exists()) {
-                        Notification::make()->title('Barang masih tersimpan di gudang.')->danger()->send();
-                        $action->halt();
-                    }
-                }),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make()->before(function (Item $record, DeleteAction $action): void {
+                        if ($record->stocks()->exists()) {
+                            Notification::make()->title('Barang masih tersimpan di gudang.')->danger()->send();
+                            $action->halt();
+                        }
+                    }),
+                ]),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make(),

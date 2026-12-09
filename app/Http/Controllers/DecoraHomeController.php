@@ -2,9 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProjectStatus;
+use App\Enums\QuotationStatus;
 use App\Models\Category;
+use App\Models\Payment;
+use App\Models\Project;
+use App\Models\Quotation;
 use App\Models\Warehouse;
 use App\Support\DecoraModules;
+use App\Support\ShieldPermission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -13,15 +19,46 @@ use Spatie\Activitylog\Models\Activity;
 
 class DecoraHomeController extends Controller
 {
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
+        $user = $request->user();
+        $canSeeWarehouses = $user->can(ShieldPermission::make('viewAny', 'Warehouse'));
+        $canSeeActivities = $user->can(ShieldPermission::make('viewAny', 'Activity'));
+        $canSeeProjects = $user->can(ShieldPermission::make('viewAny', 'Project'))
+            && Schema::hasTable('projects');
+        $canSeeRevenue = $user->can(ShieldPermission::make('viewAny', 'Payment'))
+            && Schema::hasTable('payments');
+        $canSeeQuotations = $user->can(ShieldPermission::make('viewAny', 'Quotation'))
+            && Schema::hasTable('quotations');
+
         return view('decora.dashboard', [
-            'activities' => $this->activities(),
-            'warehouseCount' => Schema::hasTable('warehouses') ? Warehouse::query()->count() : 0,
+            'canSeeActivities' => $canSeeActivities,
+            'activities' => $canSeeActivities ? $this->activities() : collect(),
+            'canSeeWarehouses' => $canSeeWarehouses,
+            'warehouseCount' => $canSeeWarehouses && Schema::hasTable('warehouses')
+                ? Warehouse::query()->count()
+                : 0,
+            'canSeeProjects' => $canSeeProjects,
+            'activeProjectCount' => $canSeeProjects
+                ? Project::query()->whereIn('status', ProjectStatus::activeCases())->count()
+                : 0,
+            'upcomingProjects' => $canSeeProjects
+                ? Project::query()
+                    ->with('customer')
+                    ->whereIn('status', ProjectStatus::openCases())
+                    ->whereDate('event_date', '>=', today())
+                    ->orderBy('event_date')
+                    ->limit(5)
+                    ->get()
+                : collect(),
+            'canSeeQuotations' => $canSeeQuotations,
+            'pendingQuotationCount' => $canSeeQuotations
+                ? Quotation::query()->where('status', QuotationStatus::Sent)->count()
+                : 0,
+            'canSeeRevenue' => $canSeeRevenue,
+            'revenueThisMonth' => $canSeeRevenue ? $this->revenueBetween(now()->startOfMonth(), now()->endOfMonth()) : 0.0,
+            'revenueByMonth' => $canSeeRevenue ? $this->revenueByMonthOfYear() : [],
             'modules' => [
-                'projects' => DecoraModules::projects(),
-                'quotations' => DecoraModules::quotations(),
-                'revenue' => DecoraModules::revenue(),
                 'inventory' => DecoraModules::inventory(),
             ],
         ]);
@@ -64,6 +101,32 @@ class DecoraHomeController extends Controller
         ]);
     }
 
+    private function revenueBetween(\DateTimeInterface $from, \DateTimeInterface $until): float
+    {
+        return (float) Payment::query()
+            ->whereBetween('paid_on', [$from, $until])
+            ->sum('amount');
+    }
+
+    /**
+     * @return list<array{label: string, value: float}>
+     */
+    private function revenueByMonthOfYear(): array
+    {
+        $startOfYear = now()->startOfYear();
+
+        return collect(range(0, 11))
+            ->map(function (int $offset) use ($startOfYear): array {
+                $month = $startOfYear->copy()->addMonths($offset);
+
+                return [
+                    'label' => $month->locale('id')->isoFormat('MMM'),
+                    'value' => $this->revenueBetween($month->copy()->startOfMonth(), $month->copy()->endOfMonth()),
+                ];
+            })
+            ->all();
+    }
+
     /**
      * @return Collection<int, array{label: string, subject: string, actor: string, time: string}>
      */
@@ -83,6 +146,10 @@ class DecoraHomeController extends Controller
                 $type = match (class_basename((string) $activity->subject_type)) {
                     'Prospect' => 'Prospek',
                     'Customer' => 'Pelanggan',
+                    'Project' => 'Proyek',
+                    'Quotation' => 'Penawaran',
+                    'Invoice' => 'Invoice',
+                    'Payment' => 'Pembayaran',
                     'Vendor' => 'Vendor',
                     'VendorItem' => 'Harga vendor',
                     'VendorDocument' => 'Dokumen vendor',

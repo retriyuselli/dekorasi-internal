@@ -8,8 +8,8 @@ use App\Filament\Resources\Customers\Pages\CreateCustomer;
 use App\Filament\Resources\Customers\Pages\EditCustomer;
 use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Filament\Resources\Customers\Pages\ViewCustomer;
-use App\Filament\Resources\Prospects\ProspectResource;
 use App\Models\Customer;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -20,7 +20,6 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -40,7 +39,7 @@ class CustomerResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pelanggan';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|\UnitEnum|null $navigationGroup = 'Penjualan & Proyek';
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
@@ -52,7 +51,7 @@ class CustomerResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data pelanggan')
+                Section::make('Data pelanggan')->icon(Heroicon::OutlinedUser)->description('Klien yang sudah menjadi pelanggan. Dipakai untuk proyek dan penawaran.')
                     ->schema([
                         TextInput::make('name')
                             ->label('Nama')
@@ -81,31 +80,8 @@ class CustomerResource extends Resource
                             ->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data pelanggan')
-                    ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('type')->label('Jenis')->badge()->formatStateUsing(fn (CustomerType $state): string => $state->label()),
-                        TextEntry::make('phone')->label('Telepon')->placeholder('-'),
-                        TextEntry::make('email')->label('Email')->placeholder('-'),
-                        TextEntry::make('address')->label('Alamat')->placeholder('-')->columnSpanFull(),
-                        TextEntry::make('prospect.name')
-                            ->label('Prospek asal')
-                            ->placeholder('Belum lewat prospek')
-                            ->url(fn (Customer $record): ?string => $record->prospect
-                                ? ProspectResource::getUrl('view', ['record' => $record->prospect])
-                                : null)
-                            ->columnSpanFull(),
-                        TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -123,10 +99,12 @@ class CustomerResource extends Resource
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
-                RestoreAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                    RestoreAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
