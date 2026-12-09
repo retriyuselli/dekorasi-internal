@@ -9,6 +9,7 @@ use App\Filament\Resources\Items\Pages\ListItems;
 use App\Filament\Resources\Items\Pages\ViewItem;
 use App\Models\Item;
 use App\Support\Money;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -44,7 +45,7 @@ class ItemResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -52,7 +53,7 @@ class ItemResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data barang')
+                Section::make('Data barang')->icon(Heroicon::OutlinedCube)->description('Barang dekorasi milik perusahaan. Kode disimpan dalam huruf besar.')
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255),
                         TextInput::make('code')
@@ -86,14 +87,15 @@ class ItemResource extends Resource
                         Textarea::make('notes')->label('Catatan')->rows(3)->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make('Data barang')
+                Section::make('Data barang')->icon(Heroicon::OutlinedCube)->description('Barang dekorasi milik perusahaan. Kode disimpan dalam huruf besar.')
                     ->schema([
                         TextEntry::make('name')->label('Nama'),
                         TextEntry::make('code')->label('Kode'),
@@ -107,7 +109,8 @@ class ItemResource extends Resource
                         TextEntry::make('notes')->label('Catatan')->placeholder('—')->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -127,14 +130,16 @@ class ItemResource extends Resource
                 TernaryFilter::make('is_active')->label('Aktif'),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make()->before(function (Item $record, DeleteAction $action): void {
-                    if ($record->stocks()->exists()) {
-                        Notification::make()->title('Barang masih tersimpan di gudang.')->danger()->send();
-                        $action->halt();
-                    }
-                }),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make()->before(function (Item $record, DeleteAction $action): void {
+                        if ($record->stocks()->exists()) {
+                            Notification::make()->title('Barang masih tersimpan di gudang.')->danger()->send();
+                            $action->halt();
+                        }
+                    }),
+                ]),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make(),

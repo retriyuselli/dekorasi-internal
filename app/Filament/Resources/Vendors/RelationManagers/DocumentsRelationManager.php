@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Vendors\RelationManagers;
 use App\Models\Vendor;
 use App\Models\VendorDocument;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -95,16 +96,18 @@ class DocumentsRelationManager extends RelationManager
                 CreateAction::make(),
             ])
             ->recordActions([
-                Action::make('download')
-                    ->label('Unduh')
-                    ->icon(Heroicon::OutlinedArrowDownTray)
-                    ->visible(fn (VendorDocument $record): bool => filled($record->file_path) && Storage::disk('local')->exists($record->file_path))
-                    ->action(fn (VendorDocument $record) => Storage::disk('local')->download(
-                        $record->file_path,
-                        $record->original_name ?: basename($record->file_path),
-                    )),
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    Action::make('download')
+                        ->label('Unduh')
+                        ->icon(Heroicon::OutlinedArrowDownTray)
+                        ->visible(fn (VendorDocument $record): bool => filled($record->file_path) && Storage::disk('local')->exists($record->file_path))
+                        ->action(fn (VendorDocument $record) => Storage::disk('local')->download(
+                            $record->file_path,
+                            $record->original_name ?: basename($record->file_path),
+                        )),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ]),
             ]);
     }
 }

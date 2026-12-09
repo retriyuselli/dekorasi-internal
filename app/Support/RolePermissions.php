@@ -22,6 +22,10 @@ final class RolePermissions
         return array_values(array_unique(array_merge(
             ShieldPermission::forSubject('Prospect', self::WRITE),
             ShieldPermission::forSubject('Customer', self::WRITE),
+            ShieldPermission::forSubject('Project', self::WRITE),
+            ShieldPermission::forSubject('Quotation', self::WRITE),
+            ShieldPermission::forSubject('Invoice', self::WRITE),
+            ShieldPermission::forSubject('Payment', self::WRITE),
             ShieldPermission::forSubject('Vendor', self::WRITE),
             ShieldPermission::forSubject('Category', self::WRITE),
             ShieldPermission::forSubject('Unit', self::WRITE),
@@ -42,8 +46,12 @@ final class RolePermissions
         return [
             Roles::SUPER_ADMIN => self::all(),
             Roles::DIRECTOR => array_values(array_unique(array_merge(
+                ShieldPermission::forSubject('Quotation', self::READ),
+                ShieldPermission::forSubject('Invoice', self::READ),
+                ShieldPermission::forSubject('Payment', self::READ),
                 ShieldPermission::forSubject('Prospect', self::READ),
                 ShieldPermission::forSubject('Customer', self::READ),
+                ShieldPermission::forSubject('Project', self::READ),
                 ShieldPermission::forSubject('Vendor', self::READ),
                 ShieldPermission::forSubject('Category', self::READ),
                 ShieldPermission::forSubject('Unit', self::READ),
@@ -57,6 +65,10 @@ final class RolePermissions
             Roles::SALES => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::WRITE),
                 ShieldPermission::forSubject('Customer', self::WRITE),
+                ShieldPermission::forSubject('Project', self::WRITE),
+                ShieldPermission::forSubject('Quotation', self::WRITE),
+                ShieldPermission::forSubject('Invoice', self::READ),
+                ShieldPermission::forSubject('Payment', self::READ),
                 ShieldPermission::forSubject('Vendor', self::READ),
                 ShieldPermission::forSubject('Category', self::READ),
                 ShieldPermission::forSubject('Unit', self::READ),
@@ -64,6 +76,10 @@ final class RolePermissions
             Roles::PROJECT_MANAGER => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::READ),
                 ShieldPermission::forSubject('Customer', self::READ),
+                ShieldPermission::forSubject('Project', self::WRITE),
+                ShieldPermission::forSubject('Quotation', self::READ),
+                ShieldPermission::forSubject('Invoice', self::READ),
+                ShieldPermission::forSubject('Payment', self::READ),
                 ShieldPermission::forSubject('Vendor', self::READ),
                 ShieldPermission::forSubject('Category', self::READ),
                 ShieldPermission::forSubject('Unit', self::READ),
@@ -72,6 +88,7 @@ final class RolePermissions
             Roles::WAREHOUSE => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::READ),
                 ShieldPermission::forSubject('Customer', self::READ),
+                ShieldPermission::forSubject('Project', self::READ),
                 ShieldPermission::forSubject('Vendor', self::READ),
                 ShieldPermission::forSubject('Category', self::WRITE),
                 ShieldPermission::forSubject('Unit', self::WRITE),
@@ -80,6 +97,10 @@ final class RolePermissions
             Roles::FINANCE => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::READ),
                 ShieldPermission::forSubject('Customer', self::READ),
+                ShieldPermission::forSubject('Project', self::READ),
+                ShieldPermission::forSubject('Quotation', self::READ),
+                ShieldPermission::forSubject('Invoice', self::WRITE),
+                ShieldPermission::forSubject('Payment', self::WRITE),
                 ShieldPermission::forSubject('Vendor', self::READ),
                 ShieldPermission::forSubject('Category', self::READ),
                 ShieldPermission::forSubject('Unit', self::READ),

@@ -9,6 +9,7 @@ use App\Filament\Resources\Categories\Pages\ListCategories;
 use App\Filament\Resources\Categories\Pages\ViewCategory;
 use App\Filament\Resources\Categories\RelationManagers\ChildrenRelationManager;
 use App\Models\Category;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -41,7 +42,7 @@ class CategoryResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -49,7 +50,7 @@ class CategoryResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data kategori')
+                Section::make('Data kategori')->icon(Heroicon::OutlinedTag)->description('Pengelompokan barang atau pekerjaan. Bisa punya induk.')
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255)->live(onBlur: true),
                         TextInput::make('slug')
@@ -65,14 +66,15 @@ class CategoryResource extends Resource
                         Toggle::make('is_active')->label('Aktif')->default(true),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make('Data kategori')
+                Section::make('Data kategori')->icon(Heroicon::OutlinedTag)->description('Pengelompokan barang atau pekerjaan. Bisa punya induk.')
                     ->schema([
                         TextEntry::make('name')->label('Nama'),
                         TextEntry::make('slug')->label('Slug'),
@@ -80,7 +82,8 @@ class CategoryResource extends Resource
                         IconEntry::make('is_active')->label('Aktif')->boolean(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -96,9 +99,11 @@ class CategoryResource extends Resource
                 TernaryFilter::make('is_active')->label('Aktif'),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make(),

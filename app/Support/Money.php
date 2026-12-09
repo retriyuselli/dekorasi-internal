@@ -59,4 +59,12 @@ final class Money
 
         return ($negative ? '-Rp' : 'Rp').$formatted;
     }
+
+    /**
+     * Jumlah tanpa angka nol di belakang koma, misalnya 2 atau 2,5.
+     */
+    public static function quantity(int|float|string|null $value): string
+    {
+        return rtrim(rtrim(number_format(self::amount($value), 2, ',', '.'), '0'), ',');
+    }
 }

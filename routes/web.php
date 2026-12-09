@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DecoraHomeController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DocumentPrintController;
 
 Route::view('/', 'decora.home')->name('decora.home');
 Route::view('/proyek', 'decora.portal.projects')->name('decora.portal.projects');
@@ -19,3 +20,10 @@ Route::post('/gudang-inventaris', function () {
         ->route('decora.inventory')
         ->with('status', 'Modul barang belum tersedia. Data tidak disimpan.');
 })->name('decora.inventory.store');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/cetak/penawaran/{quotation}', [DocumentPrintController::class, 'quotation'])
+        ->name('decora.print.quotation');
+    Route::get('/cetak/invoice/{invoice}', [DocumentPrintController::class, 'invoice'])
+        ->name('decora.print.invoice');
+});

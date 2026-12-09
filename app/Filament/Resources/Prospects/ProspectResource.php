@@ -14,6 +14,7 @@ use App\Models\Customer;
 use App\Models\Prospect;
 use App\Modules\MasterData\Actions\ConvertProspectToCustomer;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -44,7 +45,7 @@ class ProspectResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Prospek';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|\UnitEnum|null $navigationGroup = 'Penjualan & Proyek';
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedUserPlus;
 
@@ -56,7 +57,7 @@ class ProspectResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data prospek')
+                Section::make('Data prospek')->icon(Heroicon::OutlinedUserPlus)
                     ->description('Calon klien dicatat di sini sebelum menjadi pelanggan.')
                     ->schema([
                         TextInput::make('name')
@@ -99,14 +100,15 @@ class ProspectResource extends Resource
                             ->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make('Data prospek')
+                Section::make('Data prospek')->icon(Heroicon::OutlinedUserPlus)
                     ->schema([
                         TextEntry::make('name')->label('Nama'),
                         TextEntry::make('type')->label('Jenis')->badge()->formatStateUsing(fn (CustomerType $state): string => $state->label()),
@@ -128,7 +130,8 @@ class ProspectResource extends Resource
                         TextEntry::make('notes')->label('Catatan')->placeholder('—')->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -154,11 +157,13 @@ class ProspectResource extends Resource
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                self::convertAction(),
-                DeleteAction::make(),
-                RestoreAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    self::convertAction(),
+                    DeleteAction::make(),
+                    RestoreAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -20,18 +20,18 @@
         <section class="kpis" aria-label="Ringkasan operasional">
             <article class="kpi">
                 <div class="kpi-top"><span class="kpi-icon">@include('decora.icon', ['name' => 'folder'])</span><p>Proyek Aktif</p></div>
-                <strong>—</strong>
-                <span>{{ $modules['projects'] ? 'Tabel proyek ada, tetapi jadwal belum dihubungkan.' : 'Modul proyek belum tersedia' }}</span>
+                <strong>{{ $canSeeProjects ? $activeProjectCount : '—' }}</strong>
+                <span>{{ $canSeeProjects ? 'Dikonfirmasi atau sedang berjalan' : 'Tidak tersedia untuk peran Anda' }}</span>
             </article>
             <article class="kpi">
                 <div class="kpi-top"><span class="kpi-icon">@include('decora.icon', ['name' => 'invoice'])</span><p>Penawaran Berjalan</p></div>
-                <strong>—</strong>
-                <span>{{ $modules['quotations'] ? 'Tabel penawaran ada, tetapi status belum dihubungkan.' : 'Modul penawaran belum tersedia' }}</span>
+                <strong>{{ $canSeeQuotations ? $pendingQuotationCount : '—' }}</strong>
+                <span>{{ $canSeeQuotations ? 'Dikirim, menunggu keputusan klien' : 'Tidak tersedia untuk peran Anda' }}</span>
             </article>
             <article class="kpi">
                 <div class="kpi-top"><span class="kpi-icon">@include('decora.icon', ['name' => 'chart'])</span><p>Pendapatan Bulan Ini</p></div>
-                <strong>—</strong>
-                <span>{{ $modules['revenue'] ? 'Tabel keuangan ada, tetapi nominal belum dihubungkan.' : 'Modul keuangan belum tersedia' }}</span>
+                <strong>{{ $canSeeRevenue ? \App\Support\Money::rupiah($revenueThisMonth) : '—' }}</strong>
+                <span>{{ $canSeeRevenue ? 'Pembayaran yang tercatat bulan ini' : 'Tidak tersedia untuk peran Anda' }}</span>
             </article>
             <article class="kpi">
                 <div class="kpi-top"><span class="kpi-icon">@include('decora.icon', ['name' => 'box'])</span><p>Stok Tersedia</p></div>
@@ -47,11 +47,30 @@
                     <span class="chip">Tahun {{ now()->year }}</span>
                 </div>
                 <div class="plot">
-                    <div class="dashboard-empty">
-                        <span class="kpi-icon">@include('decora.icon', ['name' => 'chart'])</span>
-                        <p class="empty-title">Belum ada data pendapatan</p>
-                        <p>Pembayaran yang tercatat akan tampil di grafik ini.</p>
-                    </div>
+                    @php
+                        $maxRevenue = collect($revenueByMonth)->max('value') ?: 0;
+                    @endphp
+                    @if (! $canSeeRevenue)
+                        <div class="dashboard-empty">
+                            <p class="empty-title">Tidak tersedia untuk peran Anda</p>
+                            <p>Grafik pendapatan hanya tampil bagi peran yang boleh melihat pembayaran.</p>
+                        </div>
+                    @elseif ($maxRevenue <= 0)
+                        <div class="dashboard-empty">
+                            <span class="kpi-icon">@include('decora.icon', ['name' => 'chart'])</span>
+                            <p class="empty-title">Belum ada data pendapatan</p>
+                            <p>Pembayaran yang tercatat akan tampil di grafik ini.</p>
+                        </div>
+                    @else
+                        <div style="display:flex;align-items:flex-end;gap:6px;height:200px;padding-top:8px;">
+                            @foreach ($revenueByMonth as $bar)
+                                <div title="{{ $bar['label'] }}: {{ \App\Support\Money::rupiah($bar['value']) }}" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+                                    <div style="width:100%;background:#d97706;border-radius:4px 4px 0 0;height:{{ max(2, round($bar['value'] / $maxRevenue * 100)) }}%;"></div>
+                                    <span style="font-size:11px;margin-top:4px;">{{ $bar['label'] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
                 <div class="legend">
                     <span><i class="swatch real"></i> Realisasi Pendapatan</span>
@@ -61,13 +80,32 @@
             <section class="card">
                 <div class="card-head">
                     <h2>Jadwal Event Mendatang</h2>
-                    <a href="{{ route('decora.module', 'proyek') }}">Lihat proyek <span aria-hidden="true">↗</span></a>
+                    @if ($canSeeProjects)
+                        <a href="{{ url('/admin/projects') }}">Lihat proyek <span aria-hidden="true">↗</span></a>
+                    @endif
                 </div>
-                <div class="dashboard-empty">
-                    <span class="kpi-icon">@include('decora.icon', ['name' => 'folder'])</span>
-                    <p class="empty-title">Jadwal belum tersedia</p>
-                    <p>Event akan tampil setelah jadwal proyek tercatat.</p>
-                </div>
+                @if (! $canSeeProjects)
+                    <p class="empty-title">Tidak tersedia untuk peran Anda</p>
+                    <p>Jadwal acara hanya tampil bagi peran yang boleh membuka proyek.</p>
+                @elseif ($upcomingProjects->isEmpty())
+                    <div class="dashboard-empty">
+                        <span class="kpi-icon">@include('decora.icon', ['name' => 'folder'])</span>
+                        <p class="empty-title">Belum ada event terjadwal</p>
+                        <p>Event akan tampil setelah proyek dengan tanggal acara dibuat.</p>
+                    </div>
+                @else
+                    <ul class="feed">
+                        @foreach ($upcomingProjects as $project)
+                            <li>
+                                <span class="dot" aria-hidden="true"></span>
+                                <div>
+                                    <strong>{{ $project->name }}</strong>
+                                    <span>{{ $project->event_date->locale('id')->translatedFormat('d M Y') }} · {{ $project->customer?->name ?? 'Tanpa pelanggan' }}{{ $project->venue ? ' · '.$project->venue : '' }}</span>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </section>
         </div>
 
@@ -82,14 +120,21 @@
                     <p class="empty-title">Peringatan stok belum tersedia</p>
                     <p>Peringatan muncul setelah jumlah dan batas minimum stok tercatat.</p>
                 </div>
-                <p class="warehouse-count">{{ $warehouseCount }} lokasi gudang tercatat</p>
+                @if ($canSeeWarehouses)
+                    <p class="warehouse-count">{{ $warehouseCount }} lokasi gudang tercatat</p>
+                @endif
             </section>
             <section class="card">
                 <div class="card-head">
                     <h2>Aktivitas Terbaru</h2>
-                    <a href="{{ url('/admin/log-aktivitas') }}">Lihat semua</a>
+                    @if ($canSeeActivities)
+                        <a href="{{ url('/admin/log-aktivitas') }}">Lihat semua</a>
+                    @endif
                 </div>
-                @if ($activities->isEmpty())
+                @if (! $canSeeActivities)
+                    <p class="empty-title">Tidak tersedia untuk peran Anda</p>
+                    <p>Riwayat perubahan hanya tampil bagi peran yang boleh membuka log aktivitas.</p>
+                @elseif ($activities->isEmpty())
                     <p class="empty-title">Belum ada aktivitas</p>
                     <p>Perubahan pelanggan, vendor, kategori, dan gudang akan tampil di sini.</p>
                 @else

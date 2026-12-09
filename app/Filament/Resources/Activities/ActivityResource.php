@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Activities;
 
 use App\Filament\Resources\Activities\Pages\ListActivities;
 use App\Filament\Resources\Activities\Pages\ViewActivity;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -42,7 +43,7 @@ class ActivityResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Perubahan')
+                Section::make('Perubahan')->icon(Heroicon::OutlinedClipboardDocumentList)
                     ->schema([
                         TextEntry::make('log_name')->label('Log')->placeholder('-'),
                         TextEntry::make('event')->label('Peristiwa')->badge()->placeholder('-'),
@@ -65,7 +66,8 @@ class ActivityResource extends Resource
                             ->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -80,7 +82,9 @@ class ActivityResource extends Resource
                 TextColumn::make('causer.name')->label('Oleh')->placeholder('Sistem')->wrap(),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                ]),
             ]);
     }
 

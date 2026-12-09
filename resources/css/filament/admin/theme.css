@@ -1,0 +1,138 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament';
+@source '../../../../resources/views';
+
+/*
+ * Tampilan ERP Dekorasi: latar hangat, kartu lembut, dan aksen emas.
+ */
+
+@layer base {
+    html:not(.dark) .fi-body {
+        background: radial-gradient(1200px 600px at 100% -10%, #fdf1dc 0%, transparent 60%), #faf7f2;
+    }
+}
+
+/* Kartu bagian form */
+.fi-section:not(.fi-section-not-contained) {
+    border-radius: 1.25rem;
+    border: 1px solid rgb(231 224 212 / 0.9);
+    box-shadow: 0 1px 2px rgb(60 40 10 / 0.04), 0 8px 24px -12px rgb(60 40 10 / 0.12);
+    overflow: hidden;
+}
+
+html:not(.dark) .fi-section:not(.fi-section-not-contained) {
+    background: #ffffff;
+}
+
+.fi-section-header {
+    padding-top: 1.25rem;
+    padding-bottom: 1rem;
+}
+
+.fi-section-header-heading {
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.fi-section-header-description {
+    color: rgb(120 106 84);
+}
+
+.fi-section-header-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.75rem;
+    background: #fdf1dc;
+    color: #b45309;
+    padding: 0.5rem;
+}
+
+html:not(.dark) .fi-section-header-icon {
+    background: #fdf1dc;
+}
+
+/* Kolom isian */
+.fi-input,
+.fi-select-input,
+.fi-fo-textarea textarea {
+    border-radius: 0.8rem;
+}
+
+.fi-input-wrp {
+    border-radius: 0.8rem;
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.fi-input-wrp:focus-within {
+    box-shadow: 0 0 0 4px rgb(245 158 11 / 0.18);
+}
+
+.fi-fo-field-wrp-label {
+    font-weight: 600;
+    color: rgb(64 52 36);
+}
+
+/* Baris repeater dibuat seperti kartu */
+.fi-fo-repeater-item {
+    border-radius: 1rem;
+    background: #fbf8f3;
+    border: 1px solid rgb(236 228 214);
+    padding: 0.75rem;
+}
+
+.fi-fo-repeater-item + .fi-fo-repeater-item {
+    margin-top: 0.75rem;
+}
+
+/* Tombol dan tabel */
+.fi-btn {
+    border-radius: 0.8rem;
+    font-weight: 600;
+}
+
+.fi-ta {
+    border-radius: 1.25rem;
+    overflow: hidden;
+}
+
+.fi-ta-ctn {
+    border-radius: 1.25rem;
+    box-shadow: 0 1px 2px rgb(60 40 10 / 0.04), 0 8px 24px -12px rgb(60 40 10 / 0.12);
+}
+
+/* Ringkasan total: kartu bersorot */
+.decora-summary {
+    border-radius: 1rem;
+    background: linear-gradient(160deg, #fff7e6 0%, #fdeccd 100%);
+    border: 1px solid #f3d9a4;
+    padding: 1rem 1.1rem;
+    line-height: 1.9;
+}
+
+.decora-summary .decora-summary-total {
+    margin-top: 0.4rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed #e7bf6b;
+    font-size: 1.15rem;
+    color: #92400e;
+}
+
+.decora-summary .decora-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    color: rgb(90 72 44);
+}
+
+.decora-summary .decora-summary-row strong {
+    color: rgb(40 30 16);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Ikon kecil untuk catatan bantuan */
+.decora-hint {
+    font-size: 0.8rem;
+    color: rgb(120 106 84);
+}

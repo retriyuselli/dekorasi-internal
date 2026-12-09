@@ -77,7 +77,7 @@ class CompanySettings extends Page
     {
         return $schema
             ->components([
-                Section::make('Identitas perusahaan')
+                Section::make('Identitas perusahaan')->icon(Heroicon::OutlinedBuildingOffice)->description('Dipakai sebagai identitas pada dokumen cetak penawaran dan invoice.')
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255),
                         TextInput::make('legal_name')->label('Nama legal')->maxLength(255),
@@ -118,6 +118,7 @@ class CompanySettings extends Page
                                 }),
                         ])->key('form-actions'),
                     ]),
-            ]);
+            ])
+            ->columns(1);
     }
 }

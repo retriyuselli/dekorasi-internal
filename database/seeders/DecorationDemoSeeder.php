@@ -3,14 +3,22 @@
 namespace Database\Seeders;
 
 use App\Enums\CustomerType;
+use App\Enums\EventType;
+use App\Enums\ProjectStatus;
 use App\Enums\ProspectStatus;
+use App\Enums\QuotationStatus;
+use App\Modules\Finance\Actions\RecordPayment;
+use App\Modules\Sales\Actions\CalculateDocumentTotals;
+use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
 use App\Enums\StockCondition;
 use App\Enums\VendorCategory;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Item;
+use App\Models\Project;
 use App\Models\Prospect;
+use App\Models\Quotation;
 use App\Models\Stock;
 use App\Models\Unit;
 use App\Models\User;
@@ -39,6 +47,104 @@ class DecorationDemoSeeder extends Seeder
         $this->seedVendorItems($company);
         $this->seedWarehouses($company);
         $this->seedWarehouseContents($company);
+        $this->seedProjects($company);
+        $this->seedQuotations($company);
+    }
+
+    private function seedQuotations(Company $company): void
+    {
+        $vendorItems = VendorItem::query()->orderBy('id')->limit(6)->get();
+
+        if ($vendorItems->isEmpty()) {
+            return;
+        }
+
+        $quotations = [
+            ['project' => 'Resepsi Rina & Andika', 'status' => QuotationStatus::Sent, 'items' => [0, 1, 2], 'discount' => 0, 'tax' => 0, 'terms' => 'DP 50% saat penawaran disetujui, pelunasan H-3 acara.'],
+            ['project' => 'Gathering Tahunan Sinar Acara', 'status' => QuotationStatus::Draft, 'items' => [2, 3], 'discount' => 0, 'tax' => 0, 'terms' => null],
+            ['project' => 'Booth Pariwisata Bandung', 'status' => QuotationStatus::Approved, 'items' => [1, 4], 'discount' => 100000, 'tax' => 0, 'terms' => 'Pembayaran 14 hari setelah invoice diterbitkan.'],
+            ['project' => 'Dekor Ballroom Grand Melati', 'status' => QuotationStatus::Approved, 'items' => [0, 5], 'discount' => 0, 'tax' => 0, 'terms' => 'Pembayaran 14 hari setelah invoice diterbitkan.', 'invoice' => true],
+        ];
+
+        foreach ($quotations as $row) {
+            $project = Project::query()->where('name', $row['project'])->firstOrFail();
+
+            if (Quotation::query()->where('project_id', $project->id)->exists()) {
+                continue;
+            }
+
+            $lines = collect($row['items'])
+                ->map(fn (int $index): ?VendorItem => $vendorItems->get($index))
+                ->filter()
+                ->map(fn (VendorItem $item): array => [
+                    'vendor_item_id' => $item->id,
+                    'description' => $item->name,
+                    'quantity' => 1,
+                    'unit_price' => (float) $item->sell_price,
+                    'cost_price' => (float) $item->cost_price,
+                ])
+                ->values()
+                ->all();
+
+            $totals = CalculateDocumentTotals::execute($lines, $row['discount'], $row['tax']);
+
+            $quotation = Quotation::query()->create([
+                'company_id' => $company->id,
+                'project_id' => $project->id,
+                'status' => $row['status'],
+                'issue_date' => now()->subDays(3)->toDateString(),
+                'valid_until' => now()->addDays(14)->toDateString(),
+                'discount' => $totals['discount'],
+                'tax_percent' => $row['tax'],
+                'subtotal' => $totals['subtotal'],
+                'tax_amount' => $totals['tax_amount'],
+                'total' => $totals['total'],
+                'terms' => $row['terms'],
+                'notes' => 'Contoh data demo.',
+            ]);
+
+            $quotation->items()->createMany($totals['lines']);
+
+            if (! empty($row['invoice'])) {
+                $invoice = app(CreateInvoiceFromQuotation::class)->execute($quotation);
+
+                app(RecordPayment::class)->execute($invoice, [
+                    'amount' => round((float) $invoice->total / 2, 2),
+                    'paid_on' => now()->subDay()->toDateString(),
+                    'method' => 'transfer',
+                    'reference' => 'TRF-DEMO-001',
+                    'notes' => 'DP 50% (contoh data demo).',
+                ]);
+            }
+        }
+    }
+
+    private function seedProjects(Company $company): void
+    {
+        $projects = [
+            ['name' => 'Resepsi Rina & Andika', 'customer' => 'Rina & Andika', 'event_type' => EventType::Pernikahan, 'days' => 10, 'venue' => 'Ballroom Kemang Garden', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Konsep garden party, dekor pelaminan dan meja tamu.'],
+            ['name' => 'Gathering Tahunan Sinar Acara', 'customer' => 'PT Sinar Acara Indonesia', 'event_type' => EventType::Gathering, 'days' => 21, 'venue' => 'Hotel SCBD, Jakarta', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::New, 'notes' => 'Menunggu persetujuan anggaran dari HRD.'],
+            ['name' => 'Booth Pariwisata Bandung', 'customer' => 'Dinas Pariwisata Kota Bandung', 'event_type' => EventType::Pameran, 'days' => 35, 'venue' => 'Gedung Merdeka, Bandung', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Booth 3x4 m dengan signage.'],
+            ['name' => 'Dekor Ballroom Grand Melati', 'customer' => 'Hotel Grand Melati', 'event_type' => EventType::Pernikahan, 'days' => -7, 'venue' => 'Ballroom Grand Melati, Surabaya', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::Done, 'notes' => 'Paket wedding ballroom, sudah selesai.'],
+        ];
+
+        foreach ($projects as $row) {
+            $customer = Customer::query()->where('name', $row['customer'])->firstOrFail();
+            $manager = User::query()->where('email', $row['pm'])->first();
+
+            Project::query()->firstOrCreate(
+                ['company_id' => $company->id, 'name' => $row['name']],
+                [
+                    'customer_id' => $customer->id,
+                    'event_type' => $row['event_type'],
+                    'event_date' => now()->addDays($row['days'])->toDateString(),
+                    'venue' => $row['venue'],
+                    'project_manager_id' => $manager?->id,
+                    'status' => $row['status'],
+                    'notes' => $row['notes'],
+                ],
+            );
+        }
     }
 
     private function seedUsers(Company $company): void

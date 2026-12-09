@@ -12,6 +12,7 @@ use App\Filament\Resources\Vendors\RelationManagers\DocumentsRelationManager;
 use App\Filament\Resources\Vendors\RelationManagers\ItemsRelationManager;
 use App\Models\Vendor;
 use App\Support\Money;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -47,7 +48,7 @@ class VendorResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -55,7 +56,7 @@ class VendorResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data vendor')
+                Section::make('Data vendor')->icon(Heroicon::OutlinedBuildingStorefront)->description('Pemasok atau rekanan. Harga barang dan jasa dicatat di tab Harga.')
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255),
                         Select::make('category')->label('Kategori')->options(VendorCategory::options())->required()->native(false),
@@ -65,14 +66,15 @@ class VendorResource extends Resource
                         Textarea::make('address')->label('Alamat')->rows(3)->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make('Data vendor')
+                Section::make('Data vendor')->icon(Heroicon::OutlinedBuildingStorefront)->description('Pemasok atau rekanan. Harga barang dan jasa dicatat di tab Harga.')
                     ->schema([
                         TextEntry::make('name')->label('Nama'),
                         TextEntry::make('category')->label('Kategori')->badge()->formatStateUsing(fn (VendorCategory $state): string => $state->label()),
@@ -86,7 +88,8 @@ class VendorResource extends Resource
                             ->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -107,10 +110,12 @@ class VendorResource extends Resource
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
-                RestoreAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                    RestoreAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

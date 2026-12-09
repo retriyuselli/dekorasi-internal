@@ -11,6 +11,7 @@ use App\Filament\Resources\Warehouses\RelationManagers\LocationsRelationManager;
 use App\Filament\Resources\Warehouses\RelationManagers\StocksRelationManager;
 use App\Models\Warehouse;
 use App\Support\Money;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -44,7 +45,7 @@ class WarehouseResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -52,7 +53,7 @@ class WarehouseResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data gudang')
+                Section::make('Data gudang')->icon(Heroicon::OutlinedBuildingOffice2)->description('Lokasi penyimpanan barang. Kode gudang otomatis huruf besar.')
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255),
                         TextInput::make('code')->label('Kode')->required()->maxLength(30)->unique(ignoreRecord: true),
@@ -60,14 +61,15 @@ class WarehouseResource extends Resource
                         Toggle::make('is_active')->label('Aktif')->default(true),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Section::make('Data gudang')
+                Section::make('Data gudang')->icon(Heroicon::OutlinedBuildingOffice2)->description('Lokasi penyimpanan barang. Kode gudang otomatis huruf besar.')
                     ->schema([
                         TextEntry::make('name')->label('Nama'),
                         TextEntry::make('code')->label('Kode'),
@@ -81,7 +83,8 @@ class WarehouseResource extends Resource
                             ->state(fn (Warehouse $record): string => Money::rupiah($record->nominalTotal())),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ]);
+            ])
+            ->columns(1);
     }
 
     public static function table(Table $table): Table
@@ -101,9 +104,11 @@ class WarehouseResource extends Resource
                 TernaryFilter::make('is_active')->label('Aktif'),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make(),
