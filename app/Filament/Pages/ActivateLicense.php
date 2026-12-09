@@ -14,6 +14,8 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -141,33 +143,39 @@ class ActivateLicense extends Page
 
         return $schema
             ->components([
-                Section::make('Item Purchase Code')
-                    ->icon(Heroicon::OutlinedKey)
-                    ->description('Kode lisensi yang dipakai untuk mengaktifkan ERP Dekorasi.')
-                    ->schema([
-                        EmbeddedSchema::make('form'),
-                    ])
-                    ->footer([
-                        Actions::make([
-                            Action::make('activate')
-                                ->label('Aktivasi / Perpanjang')
-                                ->icon(Heroicon::OutlinedKey)
-                                ->submit('activate'),
-                        ])->key('license-actions'),
-                    ])
-                    ->columnSpan(2),
+                Form::make([
+                    Grid::make(3)->schema([
+                        Section::make('Item Purchase Code')
+                            ->icon(Heroicon::OutlinedKey)
+                            ->description('Kode lisensi yang dipakai untuk mengaktifkan ERP Dekorasi.')
+                            ->schema([
+                                EmbeddedSchema::make('form'),
+                            ])
+                            ->footer([
+                                Actions::make([
+                                    Action::make('activate')
+                                        ->label('Aktivasi / Perpanjang')
+                                        ->icon(Heroicon::OutlinedKey)
+                                        ->submit('activate'),
+                                ])->key('license-actions'),
+                            ])
+                            ->columnSpan(2),
 
-                Section::make('Masa berlaku')
-                    ->icon(Heroicon::OutlinedCalendarDays)
-                    ->schema([
-                        $statusCallout,
-                        Placeholder::make('detail')
-                            ->label('')
-                            ->content(new HtmlString($details)),
-                    ])
-                    ->columnSpan(1),
-            ])
-            ->columns(3);
+                        Section::make('Masa berlaku')
+                            ->icon(Heroicon::OutlinedCalendarDays)
+                            ->schema([
+                                $statusCallout,
+                                Placeholder::make('detail')
+                                    ->label('')
+                                    ->content(new HtmlString($details)),
+                            ])
+                            ->columnSpan(1),
+                    ]),
+                ])
+                    ->id('license-form')
+                    ->livewireSubmitHandler('activate')
+                    ->columnSpanFull(),
+            ]);
     }
 
     private function row(string $label, string $value): string
