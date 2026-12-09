@@ -16,11 +16,10 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -61,26 +60,15 @@ class WarehouseResource extends Resource
                         Toggle::make('is_active')->label('Aktif')->default(true),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ])
-            ->columns(1);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data gudang')->icon(Heroicon::OutlinedBuildingOffice2)->description('Lokasi penyimpanan barang. Kode gudang otomatis huruf besar.')
+                Section::make('Ringkasan')->icon(Heroicon::OutlinedChartBar)
+                    ->visible(fn (?Warehouse $record): bool => filled($record))
                     ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('code')->label('Kode'),
-                        TextEntry::make('address')->label('Alamat')->placeholder('-')->columnSpanFull(),
-                        IconEntry::make('is_active')->label('Aktif')->boolean(),
-                        TextEntry::make('item_count')
-                            ->label('Jenis barang')
-                            ->state(fn (Warehouse $record): string => (string) $record->itemCount()),
-                        TextEntry::make('nominal_total')
-                            ->label('Nominal')
-                            ->state(fn (Warehouse $record): string => Money::rupiah($record->nominalTotal())),
+                        Placeholder::make('itemCount')
+                            ->label('Jumlah barang')
+                            ->content(fn (?Warehouse $record): string => (string) $record->itemCount()),
+                        Placeholder::make('nominal')
+                            ->label('Nilai stok')
+                            ->content(fn (?Warehouse $record): string => Money::rupiah($record->nominalTotal())),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
             ])

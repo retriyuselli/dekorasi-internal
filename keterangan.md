@@ -8,7 +8,7 @@ Halaman awal setelah masuk. Menampilkan jumlah proyek yang sedang dikonfirmasi a
 
 ## Penjualan & Proyek
 
-Kelompok untuk alur dari calon klien sampai tagihan. Urutannya: Prospek, Pelanggan, Proyek, Penawaran, Invoice, lalu Pembayaran dicatat di dalam invoice.
+Kelompok untuk alur dari calon klien sampai tagihan. Urutannya: Prospek, Pelanggan, Proyek, Produk, Penawaran, Invoice, lalu Vendor. Pembayaran dicatat di dalam invoice.
 
 ### Prospek
 
@@ -32,9 +32,15 @@ Status proyek:
 
 Dasbor menghitung proyek berstatus Dikonfirmasi atau Berjalan sebagai proyek aktif. Daftar Jadwal Event Mendatang hanya memuat proyek berstatus Baru, Dikonfirmasi, atau Berjalan yang tanggalnya belum lewat. Data yang dihapus masih bisa dipulihkan.
 
+### Produk
+
+Paket yang dijual ke klien. Setiap produk adalah kumpulan harga vendor, misalnya paket pelaminan yang terdiri dari tenda, bunga, dan kursi. Disimpan nama, kategori, harga jual paket, deskripsi, dan catatan internal. Kode dibuat otomatis dengan format `PRD-TAHUNBULAN-NOMOR`.
+
+Komponen dipilih dari harga vendor, lalu diisi jumlahnya masing-masing. Harga modal produk dihitung dari semua komponen. Harga jual paket diisi sendiri dan ditampilkan bersama total harga jual komponen sebagai pembanding. Halaman detail menampilkan daftar komponen beserta vendornya.
+
 ### Penawaran
 
-Harga yang ditawarkan kepada klien untuk satu proyek. Nomor dibuat otomatis dengan format `PNW-TAHUNBULAN-NOMOR`, misalnya `PNW-202612-0001`. Setiap baris bisa diambil dari harga vendor, sehingga harga jual dan harga modal terisi otomatis; uraian dan harga tetap bisa diubah. Diskon dihitung sebelum PPN. Ringkasan subtotal, diskon, PPN, dan total ikut berubah saat baris diisi.
+Harga yang ditawarkan kepada klien untuk satu proyek. Nomor dibuat otomatis dengan format `PNW-TAHUNBULAN-NOMOR`, misalnya `PNW-202612-0001`. Setiap baris dipilih dari Produk, sehingga uraian, harga jual, dan harga modal terisi otomatis dari produk itu. Uraian, jumlah, dan harga jual tetap bisa diubah untuk penawaran ini saja, tanpa mengubah produknya. Diskon dihitung sebelum PPN. Ringkasan subtotal, diskon, PPN, dan total ikut berubah saat baris diisi.
 
 Status penawaran: **Draf**, **Dikirim**, **Disetujui**, atau **Ditolak**. Penawaran yang sudah disetujui atau ditolak tidak bisa diubah lagi. Tombol **Buat invoice** hanya muncul untuk penawaran yang sudah disetujui dan belum pernah diinvoice. Tombol **Cetak** membuka tampilan siap cetak untuk klien. Tampilan ini tidak memuat harga modal, laba kotor, atau catatan internal.
 
@@ -42,7 +48,7 @@ Laba kotor internal dihitung dari (harga jual − harga modal) × jumlah, dan ha
 
 ### Invoice
 
-Tagihan yang dibuat dari penawaran yang sudah disetujui. Isi, diskon, PPN, dan total disalin dari penawaran. Nomor dibuat otomatis dengan format `INV-TAHUNBULAN-NOMOR`. Jatuh tempo diatur 14 hari setelah tanggal dibuat. Invoice tidak dibuat dari menu ini, dan tidak bisa diubah dari menu ini. Kolom sudah dibayar baru terisi setelah modul pembayaran dikerjakan, sehingga sisa tagihan saat ini sama dengan total. Tombol Cetak membuka tampilan invoice untuk klien.
+Tagihan yang dibuat dari penawaran yang sudah disetujui. Isi, diskon, PPN, dan total disalin dari penawaran. Nomor dibuat otomatis dengan format `INV-TAHUNBULAN-NOMOR`. Jatuh tempo diatur 14 hari setelah tanggal dibuat. Invoice tidak dibuat dari menu ini, dan tidak bisa diubah dari menu ini. Kolom sudah dibayar dan sisa tagihan terisi otomatis dari pembayaran yang dicatat. Tombol Cetak membuka tampilan invoice untuk klien.
 
 ### Pembayaran
 
@@ -54,7 +60,7 @@ Hanya Finance yang bisa mencatat dan membatalkan pembayaran. Director, Sales, da
 
 ## Master Data
 
-Kelompok data dasar yang dipakai proses penjualan, proyek, dan gudang. Urutannya: Kategori, Satuan, Barang, Gudang, lalu Vendor.
+Kelompok data dasar yang dipakai proses penjualan, proyek, dan gudang. Urutannya: Kategori, Satuan, Barang, lalu Gudang.
 
 ### Kategori
 
@@ -74,7 +80,7 @@ Lokasi penyimpanan barang. Disimpan nama, kode, alamat, dan status aktif. Kode d
 
 ### Vendor
 
-Pemasok atau rekanan, misalnya sewa, transportasi, percetakan, bunga, atau lainnya. Disimpan nama, kategori, narahubung, telepon, email, dan alamat. Di halaman detail, tab Harga mencatat barang atau jasa beserta harga modal, harga jual, jumlah, dan laba kotor. Laba kotor dihitung dari (harga jual − harga modal) × jumlah, lalu dijumlahkan untuk vendor itu. Tab Dokumen kerja sama dipakai bila ada berkas perjanjian, dan berkas itu tidak dibuka dari internet. Data vendor yang dihapus masih bisa dipulihkan.
+Berada di kelompok Penjualan & Proyek. Pemasok atau rekanan, misalnya sewa, transportasi, percetakan, bunga, atau lainnya. Disimpan nama, kategori, narahubung, telepon, email, dan alamat. Di halaman detail, tab Harga mencatat barang atau jasa beserta harga modal, harga jual, jumlah, dan laba kotor. Laba kotor dihitung dari (harga jual − harga modal) × jumlah, lalu dijumlahkan untuk vendor itu. Tab Dokumen kerja sama dipakai bila ada berkas perjanjian, dan berkas itu tidak dibuka dari internet. Data vendor yang dihapus masih bisa dipulihkan.
 
 ## Pengaturan
 

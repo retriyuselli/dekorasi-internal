@@ -6,7 +6,7 @@ use App\Filament\Resources\Activities\Pages\ListActivities;
 use App\Filament\Resources\Activities\Pages\ViewActivity;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\TextEntry;
+use Filament\Forms\Components\Placeholder;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -14,6 +14,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Spatie\Activitylog\Models\Activity;
 
 class ActivityResource extends Resource
@@ -39,29 +40,31 @@ class ActivityResource extends Resource
         return false;
     }
 
-    public static function infolist(Schema $schema): Schema
+    public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Section::make('Perubahan')->icon(Heroicon::OutlinedClipboardDocumentList)
                     ->schema([
-                        TextEntry::make('log_name')->label('Log')->placeholder('-'),
-                        TextEntry::make('event')->label('Peristiwa')->badge()->placeholder('-'),
-                        TextEntry::make('description')->label('Deskripsi')->columnSpanFull(),
-                        TextEntry::make('subject_type')->label('Subjek')->placeholder('-'),
-                        TextEntry::make('subject_id')->label('ID subjek')->placeholder('-'),
-                        TextEntry::make('causer.name')->label('Oleh')->placeholder('Sistem'),
-                        TextEntry::make('created_at')->label('Waktu')->dateTime('d M Y H:i'),
-                        TextEntry::make('properties')
+                        Placeholder::make('log_name')->label('Log')->content(fn (?Activity $record): string => (string) ($record?->log_name ?: '-')),
+                        Placeholder::make('event')->label('Peristiwa')->content(fn (?Activity $record): string => (string) ($record?->event ?: '-')),
+                        Placeholder::make('description')->label('Deskripsi')->content(fn (?Activity $record): string => (string) $record?->description)->columnSpanFull(),
+                        Placeholder::make('subject_type')->label('Subjek')->content(fn (?Activity $record): string => (string) ($record?->subject_type ?: '-')),
+                        Placeholder::make('subject_id')->label('ID subjek')->content(fn (?Activity $record): string => (string) ($record?->subject_id ?: '-')),
+                        Placeholder::make('causer')->label('Oleh')->content(fn (?Activity $record): string => (string) ($record?->causer?->name ?? 'Sistem')),
+                        Placeholder::make('created_at')->label('Waktu')->content(fn (?Activity $record): string => $record?->created_at?->format('d M Y H:i') ?? '-'),
+                        Placeholder::make('properties')
                             ->label('Detail')
-                            ->formatStateUsing(function (mixed $state): string {
+                            ->content(function (?Activity $record): HtmlString {
+                                $state = $record?->properties;
+
                                 if ($state instanceof Collection) {
                                     $state = $state->toArray();
                                 }
 
                                 $encoded = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
-                                return $encoded === false || $encoded === 'null' ? '-' : $encoded;
+                                return new HtmlString('<pre class="text-xs whitespace-pre-wrap">'.e($encoded === false || $encoded === 'null' ? '-' : $encoded).'</pre>');
                             })
                             ->columnSpanFull(),
                     ])

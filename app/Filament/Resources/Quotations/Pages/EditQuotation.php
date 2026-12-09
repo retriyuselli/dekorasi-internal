@@ -20,6 +20,7 @@ class EditQuotation extends EditRecord
     {
         $data['items'] = $this->record->items
             ->map(fn ($item): array => [
+                'product_id' => $item->product_id,
                 'vendor_item_id' => $item->vendor_item_id,
                 'description' => $item->description,
                 'quantity' => (float) $item->quantity,

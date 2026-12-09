@@ -25,7 +25,6 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -98,36 +97,6 @@ class ProspectResource extends Resource
                             ->label('Catatan')
                             ->rows(3)
                             ->columnSpanFull(),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
-            ])
-            ->columns(1);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data prospek')->icon(Heroicon::OutlinedUserPlus)
-                    ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('type')->label('Jenis')->badge()->formatStateUsing(fn (CustomerType $state): string => $state->label()),
-                        TextEntry::make('phone')->label('Telepon')->placeholder('—'),
-                        TextEntry::make('email')->label('Email')->placeholder('—'),
-                        TextEntry::make('event_interest')->label('Minat acara')->placeholder('—')->columnSpanFull(),
-                        TextEntry::make('status')
-                            ->label('Status')
-                            ->badge()
-                            ->formatStateUsing(fn (ProspectStatus $state): string => $state->label())
-                            ->color(fn (ProspectStatus $state): string => $state->color()),
-                        TextEntry::make('customer.name')
-                            ->label('Pelanggan')
-                            ->placeholder('Belum menjadi pelanggan')
-                            ->url(fn (Prospect $record): ?string => $record->customer
-                                ? CustomerResource::getUrl('view', ['record' => $record->customer])
-                                : null),
-                        TextEntry::make('address')->label('Alamat')->placeholder('—')->columnSpanFull(),
-                        TextEntry::make('notes')->label('Catatan')->placeholder('—')->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
             ])

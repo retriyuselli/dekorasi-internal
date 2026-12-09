@@ -17,8 +17,6 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -64,22 +62,6 @@ class CategoryResource extends Resource
                             ->searchable()
                             ->preload(),
                         Toggle::make('is_active')->label('Aktif')->default(true),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
-            ])
-            ->columns(1);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data kategori')->icon(Heroicon::OutlinedTag)->description('Pengelompokan barang atau pekerjaan. Bisa punya induk.')
-                    ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('slug')->label('Slug'),
-                        TextEntry::make('parent.name')->label('Induk')->placeholder('-'),
-                        IconEntry::make('is_active')->label('Aktif')->boolean(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
             ])

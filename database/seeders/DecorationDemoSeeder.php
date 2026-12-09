@@ -7,15 +7,14 @@ use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Enums\ProspectStatus;
 use App\Enums\QuotationStatus;
-use App\Modules\Finance\Actions\RecordPayment;
-use App\Modules\Sales\Actions\CalculateDocumentTotals;
-use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
 use App\Enums\StockCondition;
 use App\Enums\VendorCategory;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Item;
+use App\Models\Product;
+use App\Models\ProductItem;
 use App\Models\Project;
 use App\Models\Prospect;
 use App\Models\Quotation;
@@ -26,6 +25,9 @@ use App\Models\Vendor;
 use App\Models\VendorItem;
 use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
+use App\Modules\Finance\Actions\RecordPayment;
+use App\Modules\Sales\Actions\CalculateDocumentTotals;
+use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
 use App\Support\Roles;
 use Illuminate\Database\Seeder;
 
@@ -45,17 +47,64 @@ class DecorationDemoSeeder extends Seeder
         $this->seedCategories();
         $this->seedUnits();
         $this->seedVendorItems($company);
+        $this->seedProducts($company);
         $this->seedWarehouses($company);
         $this->seedWarehouseContents($company);
         $this->seedProjects($company);
         $this->seedQuotations($company);
     }
 
+    private function seedProducts(Company $company): void
+    {
+        $definitions = [
+            ['name' => 'Paket Tenda Sarnafil + Bunga Meja', 'category' => 'Tenda', 'description' => 'Tenda sarnafil 6×6 m lengkap dengan rangkaian bunga meja tamu.', 'components' => [['Tenda sarnafil 6×6 m', 1], ['Rangkaian bunga meja tamu', 10]]],
+            ['name' => 'Paket Tenda Semi Dekor', 'category' => 'Tenda', 'description' => 'Tenda semi dekor untuk area tamu dan sudut acara.', 'components' => [['Tenda semi dekor 4×6 m', 1]]],
+            ['name' => 'Paket Cetak Undangan', 'category' => 'Cetak', 'description' => 'Undangan cetak 100 lembar.', 'components' => [['Undangan cetak', 100]]],
+        ];
+
+        foreach ($definitions as $definition) {
+            $product = Product::query()->firstOrCreate(
+                ['company_id' => $company->id, 'name' => $definition['name']],
+                [
+                    'category_id' => Category::query()->where('name', $definition['category'])->value('id'),
+                    'description' => $definition['description'],
+                    'notes' => 'Contoh data demo.',
+                ],
+            );
+
+            if ($product->components()->exists()) {
+                continue;
+            }
+
+            foreach ($definition['components'] as $index => [$itemName, $quantity]) {
+                $vendorItem = VendorItem::query()->where('name', $itemName)->first();
+
+                if (! $vendorItem) {
+                    continue;
+                }
+
+                $product->components()->create([
+                    'vendor_item_id' => $vendorItem->id,
+                    'quantity' => $quantity,
+                    'sort_order' => $index + 1,
+                ]);
+            }
+
+            $product->update(['sell_price' => Product::totalsFor(
+                $product->components->map(fn (ProductItem $component): array => [
+                    'vendor_item_id' => $component->vendor_item_id,
+                    'quantity' => $component->quantity,
+                ]),
+                'sell',
+            )]);
+        }
+    }
+
     private function seedQuotations(Company $company): void
     {
-        $vendorItems = VendorItem::query()->orderBy('id')->limit(6)->get();
+        $products = Product::query()->orderBy('id')->get();
 
-        if ($vendorItems->isEmpty()) {
+        if ($products->isEmpty()) {
             return;
         }
 
@@ -74,14 +123,14 @@ class DecorationDemoSeeder extends Seeder
             }
 
             $lines = collect($row['items'])
-                ->map(fn (int $index): ?VendorItem => $vendorItems->get($index))
+                ->map(fn (int $index): ?Product => $products->get($index))
                 ->filter()
-                ->map(fn (VendorItem $item): array => [
-                    'vendor_item_id' => $item->id,
-                    'description' => $item->name,
+                ->map(fn (Product $product): array => [
+                    'product_id' => $product->id,
+                    'description' => $product->name,
                     'quantity' => 1,
-                    'unit_price' => (float) $item->sell_price,
-                    'cost_price' => (float) $item->cost_price,
+                    'unit_price' => (float) $product->sell_price,
+                    'cost_price' => (float) $product->costTotal(),
                 ])
                 ->values()
                 ->all();

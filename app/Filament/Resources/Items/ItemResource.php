@@ -14,12 +14,11 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -87,26 +86,12 @@ class ItemResource extends Resource
                         Textarea::make('notes')->label('Catatan')->rows(3)->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ])
-            ->columns(1);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data barang')->icon(Heroicon::OutlinedCube)->description('Barang dekorasi milik perusahaan. Kode disimpan dalam huruf besar.')
+                Section::make('Ringkasan')->icon(Heroicon::OutlinedChartBar)
+                    ->visible(fn (?Item $record): bool => filled($record))
                     ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('code')->label('Kode'),
-                        TextEntry::make('category.name')->label('Kategori'),
-                        TextEntry::make('unit.name')->label('Satuan')->formatStateUsing(fn (Item $record): string => $record->unit ? $record->unit->name.' ('.$record->unit->symbol.')' : '—'),
-                        TextEntry::make('vendor.name')->label('Pemasok')->placeholder('—'),
-                        IconEntry::make('is_active')->label('Aktif')->boolean(),
-                        TextEntry::make('stock_nominal')
-                            ->label('Nominal tersimpan')
-                            ->state(fn (Item $record): string => Money::rupiah($record->stocks()->sum('nominal'))),
-                        TextEntry::make('notes')->label('Catatan')->placeholder('—')->columnSpanFull(),
+                        Placeholder::make('stock')
+                            ->label('Nilai stok di gudang')
+                            ->content(fn (?Item $record): string => Money::rupiah($record->stocks()->sum('nominal'))),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
             ])

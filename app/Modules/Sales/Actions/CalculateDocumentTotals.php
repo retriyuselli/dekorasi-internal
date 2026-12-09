@@ -32,6 +32,7 @@ final class CalculateDocumentTotals
             $subtotal += $lineTotal;
 
             $normalized[] = [
+                'product_id' => $line['product_id'] ?? null,
                 'vendor_item_id' => $line['vendor_item_id'] ?? null,
                 'description' => $description,
                 'quantity' => $quantity,

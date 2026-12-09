@@ -7,14 +7,14 @@ use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\Invoices\RelationManagers\PaymentsRelationManager;
-use App\Filament\Resources\Quotations\QuotationResource;
 use App\Models\Invoice;
 use App\Support\Money;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -23,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 
 class InvoiceResource extends Resource
 {
@@ -38,7 +39,7 @@ class InvoiceResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $recordTitleAttribute = 'number';
 
@@ -55,55 +56,48 @@ class InvoiceResource extends Resource
         return false;
     }
 
-    public static function infolist(Schema $schema): Schema
+    public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Section::make('Data invoice')->icon(Heroicon::OutlinedReceiptPercent)
                     ->schema([
-                        TextEntry::make('number')->label('Nomor'),
-                        TextEntry::make('status')
-                            ->label('Status')
-                            ->badge()
-                            ->formatStateUsing(fn (InvoiceStatus $state): string => $state->label())
-                            ->color(fn (InvoiceStatus $state): string => $state->color()),
-                        TextEntry::make('project.name')->label('Proyek'),
-                        TextEntry::make('project.customer.name')->label('Pelanggan'),
-                        TextEntry::make('quotation.number')
-                            ->label('Dari penawaran')
-                            ->placeholder('—')
-                            ->url(fn (Invoice $record): ?string => $record->quotation
-                                ? QuotationResource::getUrl('view', ['record' => $record->quotation])
-                                : null),
-                        TextEntry::make('issue_date')->label('Tanggal invoice')->date('d M Y'),
-                        TextEntry::make('due_date')->label('Jatuh tempo')->date('d M Y')->placeholder('—'),
-                        TextEntry::make('terms')->label('Syarat & ketentuan')->placeholder('—')->columnSpanFull(),
-                        TextEntry::make('notes')->label('Catatan internal')->placeholder('—')->columnSpanFull(),
+                        Placeholder::make('number')->label('Nomor')->content(fn (?Invoice $record): string => (string) $record?->number),
+                        Placeholder::make('status')->label('Status')->content(fn (?Invoice $record): string => $record?->status?->label() ?? '-'),
+                        Placeholder::make('project')->label('Proyek')->content(fn (?Invoice $record): string => (string) $record?->project?->name),
+                        Placeholder::make('customer')->label('Pelanggan')->content(fn (?Invoice $record): string => (string) $record?->project?->customer?->name),
+                        Placeholder::make('quotation')->label('Dari penawaran')->content(fn (?Invoice $record): string => (string) $record?->quotation?->number ?: '—'),
+                        Placeholder::make('issue_date')->label('Tanggal invoice')->content(fn (?Invoice $record): string => $record?->issue_date?->format('d M Y') ?? '-'),
+                        Placeholder::make('due_date')->label('Jatuh tempo')->content(fn (?Invoice $record): string => $record?->due_date?->format('d M Y') ?? '—'),
+                        Placeholder::make('terms')->label('Syarat & ketentuan')->content(fn (?Invoice $record): string => (string) ($record?->terms ?: '—'))->columnSpanFull(),
+                        Placeholder::make('notes')->label('Catatan internal')->content(fn (?Invoice $record): string => (string) ($record?->notes ?: '—'))->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
 
                 Section::make('Rincian tagihan')->icon(Heroicon::OutlinedListBullet)
                     ->schema([
-                        RepeatableEntry::make('items')
-                            ->label('')
+                        Repeater::make('items')
+                            ->label('Baris')
                             ->schema([
-                                TextEntry::make('description')->label('Uraian'),
-                                TextEntry::make('quantity')->label('Jumlah')->formatStateUsing(fn ($state): string => Money::quantity($state)),
-                                TextEntry::make('unit_price')->label('Harga')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                                TextEntry::make('line_total')->label('Jumlah harga')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
+                                TextInput::make('description')->label('Uraian'),
+                                TextInput::make('quantity')->label('Jumlah')->formatStateUsing(fn ($state): string => Money::quantity($state)),
+                                TextInput::make('unit_price')->label('Harga')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
+                                TextInput::make('line_total')->label('Jumlah harga')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
                             ])
                             ->columns(4),
-                        TextEntry::make('subtotal')->label('Subtotal')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('discount')->label('Diskon')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('tax_amount')->label('PPN')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('total')->label('Total tagihan')->weight('bold')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('paid_amount')->label('Sudah dibayar')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('balance')
-                            ->label('Sisa tagihan')
-                            ->state(fn (Invoice $record): float => $record->balance())
-                            ->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                    ])
-                    ->columns(2),
+                        Placeholder::make('totals')
+                            ->label('Ringkasan')
+                            ->content(fn (?Invoice $record): HtmlString => new HtmlString(
+                                '<div class="text-sm leading-7">'
+                                .'Subtotal: <strong>'.e(Money::rupiah($record?->subtotal)).'</strong><br>'
+                                .'Diskon: <strong>'.e(Money::rupiah($record?->discount)).'</strong><br>'
+                                .'PPN: <strong>'.e(Money::rupiah($record?->tax_amount)).'</strong><br>'
+                                .'Total tagihan: <strong>'.e(Money::rupiah($record?->total)).'</strong><br>'
+                                .'Sudah dibayar: <strong>'.e(Money::rupiah($record?->paid_amount)).'</strong><br>'
+                                .'Sisa tagihan: <strong>'.e(Money::rupiah($record?->balance())).'</strong>'
+                                .'</div>'
+                            )),
+                    ]),
             ])
             ->columns(1);
     }

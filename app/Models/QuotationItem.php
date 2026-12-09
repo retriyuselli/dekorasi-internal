@@ -9,6 +9,7 @@ class QuotationItem extends Model
 {
     protected $fillable = [
         'quotation_id',
+        'product_id',
         'vendor_item_id',
         'description',
         'quantity',
@@ -34,6 +35,14 @@ class QuotationItem extends Model
     public function quotation(): BelongsTo
     {
         return $this->belongsTo(Quotation::class);
+    }
+
+    /**
+     * @return BelongsTo<Product, $this>
+     */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     /**

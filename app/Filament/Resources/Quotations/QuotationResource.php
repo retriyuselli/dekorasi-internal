@@ -5,14 +5,13 @@ namespace App\Filament\Resources\Quotations;
 use App\Enums\QuotationStatus;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\InvoiceResource;
-use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Quotations\Pages\CreateQuotation;
 use App\Filament\Resources\Quotations\Pages\EditQuotation;
 use App\Filament\Resources\Quotations\Pages\ListQuotations;
 use App\Filament\Resources\Quotations\Pages\ViewQuotation;
 use App\Models\Invoice;
+use App\Models\Product;
 use App\Models\Quotation;
-use App\Models\VendorItem;
 use App\Modules\Sales\Actions\CalculateDocumentTotals;
 use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
 use App\Support\Money;
@@ -31,8 +30,6 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -60,7 +57,7 @@ class QuotationResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $recordTitleAttribute = 'number';
 
@@ -131,7 +128,7 @@ class QuotationResource extends Resource
                     ->columns(['default' => 1, 'md' => 2]),
 
                 Section::make('Rincian harga')
-                    ->description('Pilih dari harga vendor agar harga jual dan modal terisi otomatis, lalu sesuaikan bila perlu.')
+                    ->description('Pilih produk agar uraian, harga jual, dan harga modal terisi otomatis, lalu sesuaikan bila perlu.')
                     ->icon(Heroicon::OutlinedListBullet)
                     ->schema([
                         Repeater::make('items')
@@ -142,19 +139,21 @@ class QuotationResource extends Resource
                             ->reorderable(false)
                             ->columns(['default' => 1, 'sm' => 2, 'xl' => 6])
                             ->schema([
-                                Select::make('vendor_item_id')
-                                    ->label('Dari harga vendor')
-                                    ->options(fn (): array => VendorItem::query()->orderBy('name')->pluck('name', 'id')->all())
+                                Select::make('product_id')
+                                    ->label('Produk')
+                                    ->options(fn (): array => Product::query()->orderBy('name')->get()
+                                        ->mapWithKeys(fn (Product $product): array => [$product->id => $product->name.' · '.Money::rupiah($product->sell_price)])
+                                        ->all())
                                     ->searchable()
                                     ->native(false)
                                     ->live()
                                     ->afterStateUpdated(function (Set $set, $state): void {
-                                        $vendorItem = filled($state) ? VendorItem::query()->find($state) : null;
+                                        $product = filled($state) ? Product::query()->with('components.vendorItem')->find($state) : null;
 
-                                        if ($vendorItem) {
-                                            $set('description', $vendorItem->name);
-                                            $set('unit_price', (float) $vendorItem->sell_price);
-                                            $set('cost_price', (float) $vendorItem->cost_price);
+                                        if ($product) {
+                                            $set('description', $product->name);
+                                            $set('unit_price', (float) $product->sell_price);
+                                            $set('cost_price', (float) $product->costTotal());
                                         }
                                     })
                                     ->columnSpan(['default' => 1, 'sm' => 2, 'xl' => 2]),
@@ -186,6 +185,11 @@ class QuotationResource extends Resource
                         Placeholder::make('summary')
                             ->label('Ringkasan')
                             ->content(fn (Get $get): HtmlString => self::summaryHtml($get)),
+                        Placeholder::make('gross_profit')
+                            ->label('Laba kotor (internal)')
+                            ->helperText('Hanya untuk tim. Tidak ikut tercetak.')
+                            ->content(fn (?Quotation $record): string => Money::rupiah($record?->grossProfit()))
+                            ->visible(fn (?Quotation $record): bool => filled($record)),
                     ]),
             ])
             ->columns(1);
@@ -236,56 +240,6 @@ class QuotationResource extends Resource
         $data['total'] = $totals['total'];
 
         return [$data, $totals['lines']];
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data penawaran')
-                    ->schema([
-                        TextEntry::make('number')->label('Nomor'),
-                        TextEntry::make('status')
-                            ->label('Status')
-                            ->badge()
-                            ->formatStateUsing(fn (QuotationStatus $state): string => $state->label())
-                            ->color(fn (QuotationStatus $state): string => $state->color()),
-                        TextEntry::make('project.name')
-                            ->label('Proyek')
-                            ->url(fn (Quotation $record): string => ProjectResource::getUrl('view', ['record' => $record->project_id])),
-                        TextEntry::make('project.customer.name')->label('Pelanggan'),
-                        TextEntry::make('issue_date')->label('Tanggal')->date('d M Y'),
-                        TextEntry::make('valid_until')->label('Berlaku sampai')->date('d M Y')->placeholder('—'),
-                        TextEntry::make('terms')->label('Syarat & ketentuan')->placeholder('—')->columnSpanFull(),
-                        TextEntry::make('notes')->label('Catatan internal')->placeholder('—')->columnSpanFull(),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
-
-                Section::make('Rincian harga')
-                    ->schema([
-                        RepeatableEntry::make('items')
-                            ->label('')
-                            ->schema([
-                                TextEntry::make('description')->label('Uraian'),
-                                TextEntry::make('quantity')->label('Jumlah')->formatStateUsing(fn ($state): string => Money::quantity($state)),
-                                TextEntry::make('unit_price')->label('Harga jual')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                                TextEntry::make('line_total')->label('Jumlah harga')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                                TextEntry::make('cost_price')->label('Harga modal (internal)')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                            ])
-                            ->columns(5),
-                        TextEntry::make('subtotal')->label('Subtotal')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('discount')->label('Diskon')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('tax_percent')->label('PPN')->formatStateUsing(fn ($state): string => Money::quantity($state).'%'),
-                        TextEntry::make('tax_amount')->label('Nilai PPN')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('total')->label('Total')->weight('bold')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                        TextEntry::make('gross_profit')
-                            ->label('Laba kotor (internal)')
-                            ->state(fn (Quotation $record): float => $record->grossProfit())
-                            ->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                    ])
-                    ->columns(2),
-            ])
-            ->columns(1);
     }
 
     public static function table(Table $table): Table

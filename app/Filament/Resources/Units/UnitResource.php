@@ -14,7 +14,6 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -48,20 +47,6 @@ class UnitResource extends Resource
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255),
                         TextInput::make('symbol')->label('Simbol')->required()->maxLength(20)->unique(ignoreRecord: true),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
-            ])
-            ->columns(1);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data satuan')->icon(Heroicon::OutlinedScale)->description('Satuan hitung barang, misalnya pcs, set, atau m.')
-                    ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('symbol')->label('Simbol'),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
             ])

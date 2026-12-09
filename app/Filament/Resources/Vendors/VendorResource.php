@@ -20,10 +20,10 @@ use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -44,11 +44,11 @@ class VendorResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Vendor';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
+    protected static string|\UnitEnum|null $navigationGroup = 'Penjualan & Proyek';
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 7;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -66,26 +66,12 @@ class VendorResource extends Resource
                         Textarea::make('address')->label('Alamat')->rows(3)->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
-            ])
-            ->columns(1);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data vendor')->icon(Heroicon::OutlinedBuildingStorefront)->description('Pemasok atau rekanan. Harga barang dan jasa dicatat di tab Harga.')
+                Section::make('Ringkasan')->icon(Heroicon::OutlinedChartBar)
+                    ->visible(fn (?Vendor $record): bool => filled($record))
                     ->schema([
-                        TextEntry::make('name')->label('Nama'),
-                        TextEntry::make('category')->label('Kategori')->badge()->formatStateUsing(fn (VendorCategory $state): string => $state->label()),
-                        TextEntry::make('contact_person')->label('Narahubung')->placeholder('-'),
-                        TextEntry::make('phone')->label('Telepon')->placeholder('-'),
-                        TextEntry::make('email')->label('Email')->placeholder('-'),
-                        TextEntry::make('address')->label('Alamat')->placeholder('-')->columnSpanFull(),
-                        TextEntry::make('gross_profit_total')
-                            ->label('Laba kotor')
-                            ->state(fn (Vendor $record): string => Money::rupiah($record->grossProfitTotal()))
-                            ->columnSpanFull(),
+                        Placeholder::make('gross')
+                            ->label('Laba kotor (internal)')
+                            ->content(fn (?Vendor $record): string => Money::rupiah($record->grossProfitTotal())),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
             ])

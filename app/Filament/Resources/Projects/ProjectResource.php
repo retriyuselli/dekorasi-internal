@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Projects;
 use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
-use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
@@ -23,7 +22,6 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -102,39 +100,6 @@ class ProjectResource extends Resource
                             ->label('Catatan')
                             ->rows(3)
                             ->columnSpanFull(),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
-            ])
-            ->columns(1);
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                Section::make('Data acara')->icon(Heroicon::OutlinedCalendarDays)
-                    ->schema([
-                        TextEntry::make('code')->label('Kode'),
-                        TextEntry::make('name')->label('Nama acara'),
-                        TextEntry::make('customer.name')
-                            ->label('Pelanggan')
-                            ->url(fn (Project $record): ?string => $record->customer
-                                ? CustomerResource::getUrl('view', ['record' => $record->customer])
-                                : null),
-                        TextEntry::make('event_type')
-                            ->label('Jenis acara')
-                            ->badge()
-                            ->formatStateUsing(fn (EventType $state): string => $state->label()),
-                        TextEntry::make('event_date')->label('Tanggal acara')->date('d M Y'),
-                        TextEntry::make('venue')->label('Lokasi acara')->placeholder('—'),
-                        TextEntry::make('projectManager.name')->label('Penanggung jawab')->placeholder('Belum ditentukan'),
-                        TextEntry::make('status')
-                            ->label('Status')
-                            ->badge()
-                            ->formatStateUsing(fn (ProjectStatus $state): string => $state->label())
-                            ->color(fn (ProjectStatus $state): string => $state->color()),
-                        TextEntry::make('address')->label('Alamat')->placeholder('—')->columnSpanFull(),
-                        TextEntry::make('notes')->label('Catatan')->placeholder('—')->columnSpanFull(),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
             ])
