@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products;
 
+use App\Filament\Forms\MoneyInput;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
@@ -58,11 +59,17 @@ class ProductResource extends Resource
     {
         return $schema
             ->components([
+                Placeholder::make('ringkasan_produk')
+                    ->hiddenLabel()
+                    ->content(fn (Get $get): HtmlString => self::summaryHtml($get))
+                    ->columnSpanFull(),
+
                 Tabs::make('Produk')->tabs([
                     Tab::make('Data produk')->icon(Heroicon::OutlinedCube)
                         ->schema([
                             Placeholder::make('intro_produk')
-                                ->content('Produk adalah paket yang dijual ke klien. Isinya diambil dari harga vendor di tab Komponen vendor.')
+                                ->hiddenLabel()
+                                ->content(new HtmlString('<p class="decora-hint">Produk adalah paket yang dijual ke klien. Isinya diambil dari harga vendor di tab Komponen vendor.</p>'))
                                 ->columnSpanFull(),
                             TextInput::make('name')
                                 ->label('Nama produk')
@@ -73,14 +80,11 @@ class ProductResource extends Resource
                                 ->options(fn (): array => Category::query()->orderBy('name')->pluck('name', 'id')->all())
                                 ->searchable()
                                 ->native(false),
-                            TextInput::make('sell_price')
+                            MoneyInput::make('sell_price')
                                 ->label('Harga jual paket')
-                                ->numeric()
-                                ->minValue(0)
                                 ->default(0)
-                                ->prefix('Rp')
                                 ->required()
-                                ->helperText(fn (Get $get): string => 'Total harga jual komponen: '.Money::rupiah(Product::totalsFor($get('components') ?? [], 'sell'))),
+                                ->live(onBlur: true),
                             Textarea::make('description')
                                 ->label('Deskripsi')
                                 ->helperText('Ditampilkan pada penawaran sebagai uraian produk.')
@@ -96,14 +100,9 @@ class ProductResource extends Resource
                     Tab::make('Komponen vendor')->icon(Heroicon::OutlinedSquares2x2)
                         ->schema([
                             Placeholder::make('intro_komponen')
-                                ->content('Pilih harga vendor yang membentuk produk ini. Harga modal dan harga jual komponen ikut dihitung.')
+                                ->hiddenLabel()
+                                ->content(new HtmlString('<p class="decora-hint">Pilih harga vendor yang membentuk produk ini. Modal dan harga jual tiap komponen dihitung dari jumlahnya.</p>'))
                                 ->columnSpanFull(),
-                            Placeholder::make('totals')
-                                ->label('Ringkasan')
-                                ->content(fn (Get $get): HtmlString => new HtmlString(
-                                    '<div class="text-sm leading-7">Harga modal: <strong>'.e(Money::rupiah(Product::totalsFor($get('components') ?? []))).'</strong><br>'
-                                    .'Total harga jual komponen: <strong>'.e(Money::rupiah(Product::totalsFor($get('components') ?? [], 'sell'))).'</strong></div>'
-                                )),
                             Repeater::make('components')
                                 ->relationship()
                                 ->label('Komponen')
@@ -172,6 +171,42 @@ class ProductResource extends Resource
                 ])->columnSpanFull(),
             ])
             ->columns(1);
+    }
+
+    /**
+     * Kartu ringkasan harga di atas form: modal, harga jual komponen, harga paket, dan laba kotor.
+     */
+    private static function summaryHtml(Get $get): HtmlString
+    {
+        $components = $get('components') ?? [];
+        $cost = (float) Product::totalsFor($components);
+        $componentSell = (float) Product::totalsFor($components, 'sell');
+        $package = (float) Money::amount($get('sell_price'));
+        $profit = $package - $cost;
+        $margin = $package > 0 ? number_format($profit / $package * 100, 1, ',', '.').'%' : '-';
+
+        $card = fn (string $label, string $value, string $note, string $background = '#ffffff', string $color = '#111827'): string => '<div style="border:1px solid #e5e7eb;border-radius:14px;padding:14px 16px;background:'.$background.';">'
+            .'<div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b7280;">'.e($label).'</div>'
+            .'<div style="font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;color:'.$color.';">'.e($value).'</div>'
+            .'<div style="font-size:12px;color:#6b7280;margin-top:2px;">'.e($note).'</div>'
+            .'</div>';
+
+        $profitPositive = $profit >= 0;
+
+        return new HtmlString(
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">'
+            .$card('Harga modal', Money::rupiah($cost), 'Total dari semua komponen')
+            .$card('Harga jual komponen', Money::rupiah($componentSell), 'Total harga jual vendor × jumlah')
+            .$card('Harga jual paket', Money::rupiah($package), 'Harga yang dibayar klien')
+            .$card(
+                'Laba kotor paket',
+                Money::rupiah($profit),
+                $package > 0 ? 'Margin '.$margin : 'Isi harga jual paket',
+                $profitPositive ? '#ecfdf5' : '#fef2f2',
+                $profitPositive ? '#065f46' : '#991b1b',
+            )
+            .'</div>'
+        );
     }
 
     public static function table(Table $table): Table
