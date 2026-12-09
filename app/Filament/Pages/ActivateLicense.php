@@ -97,7 +97,7 @@ class ActivateLicense extends Page
             ->components([
                 TextInput::make('code')
                     ->label('Item Purchase Code')
-                    ->helperText('Masukkan kode dari maknafinance.id setelah pembayaran. Tanggal mulai dan selesai diisi otomatis dari server.')
+                    ->helperText('Masukkan kode lisensi.')
                     ->placeholder('ac15dc7f-6067-4f4a-b294-4344e44fcf59')
                     ->required()
                     ->extraInputAttributes(['class' => 'font-mono'])

@@ -47,7 +47,7 @@ class AppLicenseService
             return [
                 'valid' => false,
                 'status' => 'missing',
-                'message' => 'Aplikasi belum diaktivasi. Masukkan Item Purchase Code dari maknafinance.id.',
+                'message' => 'Aplikasi belum diaktivasi. Masukkan Item Purchase Code.',
                 'license' => null,
                 'days_remaining' => null,
             ];
@@ -72,7 +72,7 @@ class AppLicenseService
         if ($this->isPastGrace($license)) {
             return $this->invalid(
                 $license,
-                'Lisensi belum bisa diverifikasi ulang ke maknafinance.id. Hubungi penyedia layanan.',
+                'Lisensi belum bisa diverifikasi ulang. Hubungi penyedia layanan.',
                 'unverified',
             );
         }

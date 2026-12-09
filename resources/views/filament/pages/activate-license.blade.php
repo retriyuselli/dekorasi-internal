@@ -10,7 +10,7 @@
         <div class="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 sm:p-6 dark:bg-gray-900 dark:ring-white/10 xl:col-span-2">
             <h2 class="text-base font-semibold text-gray-950 dark:text-white">Item Purchase Code</h2>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Masukkan kode dari maknafinance.id setelah pembayaran. Tanggal mulai dan selesai diisi otomatis dari server.
+                Masukkan kode lisensi.
             </p>
 
             <form wire:submit="activate" class="mt-6 space-y-4">
