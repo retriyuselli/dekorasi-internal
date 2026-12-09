@@ -173,4 +173,24 @@ class AppLicenseTest extends TestCase
             ->assertSee('Nonaktif')
             ->assertDontSee('Tidak aktif');
     }
+
+    public function test_form_is_disabled_once_license_is_active(): void
+    {
+        $this->seed();
+        $user = User::query()->whereHas('roles', fn ($q) => $q->where('name', 'Super Admin'))->firstOrFail();
+        AppLicense::query()->create([
+            'code' => self::CODE,
+            'status' => 'active',
+            'starts_at' => now()->subDay()->toDateString(),
+            'ends_at' => now()->addYear()->toDateString(),
+            'last_verified_at' => now(),
+        ]);
+        Http::fake(['lisensi.test/*' => Http::response($this->validPayload())]);
+
+        $html = $this->actingAs($user)->get('/admin/license')->assertOk()->getContent();
+
+        preg_match('/<input[^>]*id="form\.code"[^>]*>/', $html, $input);
+        $this->assertNotEmpty($input, 'Input kode tidak ditemukan.');
+        $this->assertStringContainsString('disabled', $input[0]);
+    }
 }

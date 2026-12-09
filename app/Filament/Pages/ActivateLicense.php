@@ -62,6 +62,16 @@ class ActivateLicense extends Page
 
     public function activate(): void
     {
+        if ($this->isLicenseActive()) {
+            Notification::make()
+                ->title('Lisensi sudah aktif')
+                ->body('Kode tidak perlu dimasukkan lagi selama masih aktif.')
+                ->info()
+                ->send();
+
+            return;
+        }
+
         $state = $this->form->getState();
 
         $result = app(AppLicenseService::class)->activate((string) $state['code'], request()->getHost());
@@ -85,6 +95,13 @@ class ActivateLicense extends Page
         $this->redirect(Dashboard::getUrl());
     }
 
+    private function isLicenseActive(): bool
+    {
+        $status = app(AppLicenseService::class)->status(false);
+
+        return ($status['valid'] ?? false) && ($status['status'] ?? null) !== 'disabled';
+    }
+
     /**
      * @return array{valid: bool, status: string, message: string, license: mixed, days_remaining: ?int}
      */
@@ -101,6 +118,7 @@ class ActivateLicense extends Page
                     ->label('Item Purchase Code')
                     ->helperText('Masukkan kode lisensi.')
                     ->placeholder('ac15dc7f-6067-4f4a-b294-4344e44fcf59')
+                    ->disabled(fn (): bool => $this->isLicenseActive())
                     ->required()
                     ->extraInputAttributes(['class' => 'font-mono'])
                     ->validationMessages([
@@ -156,6 +174,7 @@ class ActivateLicense extends Page
                                     Action::make('activate')
                                         ->label('Aktivasi / Perpanjang')
                                         ->icon(Heroicon::OutlinedKey)
+                                        ->disabled(fn (): bool => $this->isLicenseActive())
                                         ->submit('activate'),
                                 ])->key('license-actions'),
                             ])
