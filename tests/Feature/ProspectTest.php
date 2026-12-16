@@ -79,4 +79,18 @@ class ProspectTest extends TestCase
         $this->assertSame(ProspectStatus::Deal, $prospect->fresh()->status);
         $this->assertTrue($prospect->fresh()->projects->isNotEmpty());
     }
+
+    public function test_prospect_pages_render_for_admin(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+        $prospect = Prospect::query()->whereHas('projects')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get('/admin/prospects/'.$prospect->id)
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/admin/prospects/'.$prospect->id.'/edit')
+            ->assertOk();
+    }
 }
