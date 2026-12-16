@@ -4,9 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Invoice;
+use App\Models\Product;
+use App\Models\ProductItem;
 use App\Models\Quotation;
+use App\Support\Money;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 class DocumentPrintController extends Controller
 {
@@ -32,5 +38,75 @@ class DocumentPrintController extends Controller
             'invoice' => $invoice,
             'company' => Company::query()->first(),
         ]);
+    }
+
+    /**
+     * Laporan laba rugi satu produk dalam bentuk PDF (ditampilkan langsung di browser).
+     */
+    public function productProfitLoss(Request $request, Product $product): Response
+    {
+        abort_unless($request->user()?->can('view', $product), 403);
+
+        $product->load(['category', 'components.vendorItem.vendor']);
+
+        $rows = $product->components->map(function (ProductItem $item): array {
+            $vendorItem = $item->vendorItem;
+            $quantity = Money::amount($item->quantity);
+            $costUnit = Money::amount($vendorItem?->cost_price);
+            $sellUnit = Money::amount($vendorItem?->sell_price);
+
+            return [
+                'name' => $vendorItem?->name ?? '-',
+                'vendor' => $vendorItem?->vendor?->name ?? '-',
+                'quantity' => $quantity,
+                'cost_unit' => $costUnit,
+                'cost_total' => $costUnit * $quantity,
+                'sell_unit' => $sellUnit,
+                'sell_total' => $sellUnit * $quantity,
+            ];
+        });
+
+        $cost = $rows->sum('cost_total');
+        $componentSell = $rows->sum('sell_total');
+        $revenue = Money::amount($product->sell_price);
+        $profit = $revenue - $cost;
+
+        $company = Company::query()->first();
+
+        $pdf = Pdf::loadView('decora.print.product-profit-loss', [
+            'product' => $product,
+            'rows' => $rows,
+            'cost' => $cost,
+            'componentSell' => $componentSell,
+            'revenue' => $revenue,
+            'profit' => $profit,
+            'margin' => $revenue > 0 ? $profit / $revenue * 100 : null,
+            'company' => $company,
+            'logo' => self::logoDataUri($company?->logo_path),
+        ])->setPaper('a4');
+
+        return $pdf->stream('laba-rugi-'.$product->code.'.pdf');
+    }
+
+    /**
+     * Logo perusahaan sebagai data URI agar DomPDF bisa menampilkannya (hanya PNG/JPG).
+     */
+    private static function logoDataUri(?string $path): ?string
+    {
+        if (blank($path) || ! Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'png' => 'image/png',
+            'jpg', 'jpeg' => 'image/jpeg',
+            default => null,
+        };
+
+        if ($mime === null) {
+            return null;
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode(Storage::disk('public')->get($path));
     }
 }

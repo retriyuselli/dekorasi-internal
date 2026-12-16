@@ -26,4 +26,6 @@ Route::middleware('auth')->group(function () {
         ->name('decora.print.quotation');
     Route::get('/cetak/invoice/{invoice}', [DocumentPrintController::class, 'invoice'])
         ->name('decora.print.invoice');
+    Route::get('/cetak/produk/{product}/laba-rugi', [DocumentPrintController::class, 'productProfitLoss'])
+        ->name('decora.print.product.profit-loss');
 });
