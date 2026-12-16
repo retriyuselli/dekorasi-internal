@@ -22,6 +22,7 @@ use App\Models\Stock;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorDocument;
 use App\Models\VendorItem;
 use App\Models\Warehouse;
 use App\Models\WarehouseLocation;
@@ -30,6 +31,7 @@ use App\Modules\Sales\Actions\CalculateDocumentTotals;
 use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
 use App\Support\Roles;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 
 class DecorationDemoSeeder extends Seeder
 {
@@ -47,6 +49,7 @@ class DecorationDemoSeeder extends Seeder
         $this->seedCategories();
         $this->seedUnits();
         $this->seedVendorItems($company);
+        $this->seedVendorDocuments($company);
         $this->seedProducts($company);
         $this->seedWarehouses($company);
         $this->seedWarehouseContents($company);
@@ -291,6 +294,38 @@ class DecorationDemoSeeder extends Seeder
             Vendor::query()->updateOrCreate(
                 ['company_id' => $company->id, 'email' => $row['email']],
                 $row,
+            );
+        }
+    }
+
+    private function seedVendorDocuments(Company $company): void
+    {
+        $documents = [
+            ['email' => 'tenda@abadi.test', 'title' => 'Kontrak sewa tenda', 'original_name' => 'kontrak-sewa-tenda.txt'],
+            ['email' => 'tenda@abadi.test', 'title' => 'Daftar harga sewa 2026', 'original_name' => 'daftar-harga-tenda.txt'],
+            ['email' => 'order@bungalestari.test', 'title' => 'Katalog rangkaian bunga', 'original_name' => 'katalog-bunga.txt'],
+            ['email' => 'cetak@aksara.test', 'title' => 'Penawaran cetak undangan', 'original_name' => 'penawaran-cetak.txt'],
+            ['email' => 'sewa@lightingjaya.test', 'title' => 'Spesifikasi lampu panggung', 'original_name' => 'spesifikasi-lighting.txt'],
+        ];
+
+        foreach ($documents as $row) {
+            $vendorId = Vendor::query()->where('company_id', $company->id)->where('email', $row['email'])->value('id');
+
+            if ($vendorId === null) {
+                continue;
+            }
+
+            $path = 'vendor-documents/demo-'.$row['original_name'];
+            Storage::disk('local')->put($path, 'Dokumen contoh untuk data demo: '.$row['title'].'.');
+
+            VendorDocument::query()->updateOrCreate(
+                ['vendor_id' => $vendorId, 'title' => $row['title']],
+                [
+                    'company_id' => $company->id,
+                    'file_path' => $path,
+                    'original_name' => $row['original_name'],
+                    'notes' => 'Dokumen contoh untuk data demo.',
+                ],
             );
         }
     }
