@@ -9,6 +9,7 @@ use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Projects\Pages\ViewProject;
+use App\Filament\Resources\Projects\RelationManagers\QuotationsRelationManager;
 use App\Models\Project;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -155,6 +156,7 @@ class ProjectResource extends Resource
     public static function getRelations(): array
     {
         return [
+            QuotationsRelationManager::class,
             ActivitiesRelationManager::class,
         ];
     }

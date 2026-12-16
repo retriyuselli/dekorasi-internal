@@ -8,6 +8,7 @@ use App\Models\Concerns\LogsMasterData;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -36,6 +37,11 @@ class Customer extends Model
     /**
      * @return HasOne<Prospect, $this>
      */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class)->orderByDesc('event_date');
+    }
+
     public function prospect(): HasOne
     {
         return $this->hasOne(Prospect::class);

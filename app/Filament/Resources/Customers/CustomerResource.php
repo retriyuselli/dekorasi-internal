@@ -8,6 +8,7 @@ use App\Filament\Resources\Customers\Pages\CreateCustomer;
 use App\Filament\Resources\Customers\Pages\EditCustomer;
 use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Filament\Resources\Customers\Pages\ViewCustomer;
+use App\Filament\Resources\Customers\RelationManagers\ProjectsRelationManager;
 use App\Models\Customer;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -117,6 +118,7 @@ class CustomerResource extends Resource
     public static function getRelations(): array
     {
         return [
+            ProjectsRelationManager::class,
             ActivitiesRelationManager::class,
         ];
     }
