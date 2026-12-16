@@ -11,6 +11,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -19,6 +20,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -58,6 +60,14 @@ class ItemsRelationManager extends RelationManager
                     ->label('Barang atau jasa')
                     ->required()
                     ->maxLength(255)
+                    ->columnSpanFull(),
+                FileUpload::make('image_path')
+                    ->label('Gambar')
+                    ->image()
+                    ->disk('public')
+                    ->directory('vendor-items')
+                    ->visibility('public')
+                    ->maxSize(2048)
                     ->columnSpanFull(),
                 Select::make('unit_id')
                     ->label('Satuan')
@@ -105,6 +115,11 @@ class ItemsRelationManager extends RelationManager
             ->stackedOnMobile()
             ->description(fn (): string => 'Total laba kotor '.Money::rupiah($this->getOwnerRecord()->items()->sum('gross_profit')))
             ->columns([
+                ImageColumn::make('image_path')
+                    ->label('Gambar')
+                    ->getStateUsing(fn (VendorItem $record): ?string => filled($record->image_path) ? request()->getSchemeAndHttpHost().'/storage/'.$record->image_path : null)
+                    ->square()
+                    ->imageSize(40),
                 TextColumn::make('name')->label('Barang atau jasa')->searchable()->wrap(),
                 TextColumn::make('quantity')->label('Jumlah')->formatStateUsing(fn (VendorItem $record): string => self::quantityLabel($record)),
                 TextColumn::make('cost_price')->label('Harga modal')->formatStateUsing(fn ($state): string => Money::rupiah($state)),

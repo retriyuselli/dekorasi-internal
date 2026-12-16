@@ -17,6 +17,7 @@ class VendorItem extends Model
         'vendor_id',
         'unit_id',
         'name',
+        'image_path',
         'cost_price',
         'sell_price',
         'quantity',
