@@ -16,7 +16,7 @@ class ProspectStats extends StatsOverviewWidget
             Stat::make('Sedang diproses', (string) Prospect::query()->whereIn('status', [
                 ProspectStatus::New, ProspectStatus::Contacted, ProspectStatus::Interested,
             ])->count()),
-            Stat::make('Menjadi pelanggan', (string) Prospect::query()->where('status', ProspectStatus::Converted)->count()),
+            Stat::make('Deal', (string) Prospect::query()->where('status', ProspectStatus::Deal)->count()),
             Stat::make('Tidak lanjut', (string) Prospect::query()->where('status', ProspectStatus::Lost)->count()),
         ];
     }

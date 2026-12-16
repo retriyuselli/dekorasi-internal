@@ -21,12 +21,14 @@
 
     <div class="meta">
         <dl>
-            <dt>Kepada</dt><dd><strong>{{ $quotation->project->customer->name }}</strong><br>{{ $quotation->project->customer->address }}</dd>
+            <dt>Kepada</dt><dd><strong>{{ $quotation->prospect->name }}</strong><br>{{ $quotation->prospect->address }}</dd>
         </dl>
         <dl>
-            <dt>Acara</dt><dd>{{ $quotation->project->name }}</dd>
-            <dt>Tanggal acara</dt><dd>{{ $quotation->project->event_date->locale('id')->translatedFormat('d F Y') }}</dd>
-            <dt>Lokasi</dt><dd>{{ $quotation->project->venue ?? '—' }}</dd>
+            @if ($quotation->project)
+                <dt>Acara</dt><dd>{{ $quotation->project->name }}</dd>
+                <dt>Tanggal acara</dt><dd>{{ $quotation->project->event_date->locale('id')->translatedFormat('d F Y') }}</dd>
+                <dt>Lokasi</dt><dd>{{ $quotation->project->venue ?? '—' }}</dd>
+            @endif
             <dt>Tanggal</dt><dd>{{ $quotation->issue_date->locale('id')->translatedFormat('d F Y') }}</dd>
             @if ($quotation->valid_until)
                 <dt>Berlaku sampai</dt><dd>{{ $quotation->valid_until->locale('id')->translatedFormat('d F Y') }}</dd>

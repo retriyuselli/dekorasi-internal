@@ -55,15 +55,15 @@ class ProjectResource extends Resource
         return $schema
             ->components([
                 Section::make('Data acara')->icon(Heroicon::OutlinedCalendarDays)
-                    ->description('Setiap proyek terhubung dengan satu pelanggan dan satu tanggal acara.')
+                    ->description('Setiap proyek terhubung dengan satu prospek dan satu tanggal acara.')
                     ->schema([
                         TextInput::make('name')
                             ->label('Nama acara')
                             ->required()
                             ->maxLength(255),
-                        Select::make('customer_id')
-                            ->label('Pelanggan')
-                            ->relationship('customer', 'name')
+                        Select::make('prospect_id')
+                            ->label('Prospek')
+                            ->relationship('prospect', 'name')
                             ->searchable()
                             ->preload()
                             ->required()
@@ -118,7 +118,7 @@ class ProjectResource extends Resource
                     ->date('d M Y')
                     ->sortable(),
                 TextColumn::make('name')->label('Acara')->searchable()->wrap(),
-                TextColumn::make('customer.name')->label('Pelanggan')->searchable()->wrap(),
+                TextColumn::make('prospect.name')->label('Prospek')->searchable()->wrap(),
                 TextColumn::make('event_type')
                     ->label('Jenis')
                     ->badge()

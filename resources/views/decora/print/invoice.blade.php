@@ -21,7 +21,7 @@
 
     <div class="meta">
         <dl>
-            <dt>Kepada</dt><dd><strong>{{ $invoice->project->customer->name }}</strong><br>{{ $invoice->project->customer->address }}</dd>
+            <dt>Kepada</dt><dd><strong>{{ $invoice->project->prospect->name }}</strong><br>{{ $invoice->project->prospect->address }}</dd>
         </dl>
         <dl>
             <dt>Acara</dt><dd>{{ $invoice->project->name }}</dd>

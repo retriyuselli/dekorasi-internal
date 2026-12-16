@@ -5,8 +5,8 @@ namespace Database\Factories;
 use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Models\Company;
-use App\Models\Customer;
 use App\Models\Project;
+use App\Models\Prospect;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +21,7 @@ class ProjectFactory extends Factory
         return [
             'company_id' => Company::factory(),
             'name' => 'Acara '.fake()->words(2, true),
-            'customer_id' => Customer::factory(),
+            'prospect_id' => Prospect::factory(),
             'event_type' => fake()->randomElement(EventType::cases()),
             'event_date' => fake()->dateTimeBetween('+1 day', '+3 months'),
             'venue' => fake()->company(),

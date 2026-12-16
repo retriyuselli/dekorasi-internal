@@ -65,7 +65,7 @@ class InvoiceResource extends Resource
                         Placeholder::make('number')->label('Nomor')->content(fn (?Invoice $record): string => (string) $record?->number),
                         Placeholder::make('status')->label('Status')->content(fn (?Invoice $record): string => $record?->status?->label() ?? '-'),
                         Placeholder::make('project')->label('Proyek')->content(fn (?Invoice $record): string => (string) $record?->project?->name),
-                        Placeholder::make('customer')->label('Pelanggan')->content(fn (?Invoice $record): string => (string) $record?->project?->customer?->name),
+                        Placeholder::make('prospect')->label('Prospek')->content(fn (?Invoice $record): string => (string) $record?->project?->prospect?->name),
                         Placeholder::make('quotation')->label('Dari penawaran')->content(fn (?Invoice $record): string => (string) $record?->quotation?->number ?: '—'),
                         Placeholder::make('issue_date')->label('Tanggal invoice')->content(fn (?Invoice $record): string => $record?->issue_date?->format('d M Y') ?? '-'),
                         Placeholder::make('due_date')->label('Jatuh tempo')->content(fn (?Invoice $record): string => $record?->due_date?->format('d M Y') ?? '—'),

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\Customers\RelationManagers;
+namespace App\Filament\Resources\Prospects\RelationManagers;
 
 use App\Enums\ProjectStatus;
 use App\Filament\Resources\Projects\ProjectResource;
@@ -27,7 +27,7 @@ class ProjectsRelationManager extends RelationManager
         return $table
             ->defaultSort('event_date', 'desc')
             ->emptyStateHeading('Belum ada proyek')
-            ->emptyStateDescription('Proyek dibuat dari menu Proyek untuk pelanggan ini.')
+            ->emptyStateDescription('Proyek dibuat dari menu Proyek untuk prospek ini.')
             ->columns([
                 TextColumn::make('event_date')->label('Tanggal')->date('d M Y')->sortable(),
                 TextColumn::make('name')->label('Acara')->searchable()->wrap(),

@@ -2,18 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EventType;
 use App\Enums\InvoiceStatus;
+use App\Enums\ProspectStatus;
 use App\Enums\QuotationStatus;
 use App\Filament\Resources\Quotations\Pages\CreateQuotation;
 use App\Filament\Resources\Quotations\Pages\EditQuotation;
 use App\Models\Invoice;
 use App\Models\Project;
+use App\Models\Prospect;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Models\VendorItem;
 use App\Modules\Sales\Actions\CalculateDocumentTotals;
 use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
-use App\Support\Roles;
+use App\Modules\Sales\Actions\CreateProjectFromQuotation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -55,6 +58,7 @@ class QuotationTest extends TestCase
         Livewire::actingAs($sales)
             ->test(CreateQuotation::class)
             ->fillForm([
+                'prospect_id' => $project->prospect_id,
                 'project_id' => $project->id,
                 'status' => QuotationStatus::Draft->value,
                 'issue_date' => now()->toDateString(),
@@ -69,6 +73,7 @@ class QuotationTest extends TestCase
             ->assertHasNoFormErrors();
 
         $quotation = Quotation::query()->where('project_id', $project->id)->latest('id')->firstOrFail();
+        $this->assertSame($project->prospect_id, $quotation->prospect_id);
 
         $this->assertStringStartsWith('PNW-'.now()->format('Ym').'-', $quotation->number);
         $this->assertSame(2000000.0, (float) $quotation->subtotal);
@@ -175,5 +180,63 @@ class QuotationTest extends TestCase
             ->assertOk()
             ->assertSee($sent->number)
             ->assertSee('Laba kotor');
+    }
+
+    public function test_quotation_can_be_made_for_a_prospect_before_any_project_exists(): void
+    {
+        $sales = User::query()->where('email', 'sales.dimas@dekorasi.local')->firstOrFail();
+        $prospect = Prospect::query()->where('name', 'Ayu & Fajar')->firstOrFail();
+        $vendorItem = VendorItem::query()->orderBy('id')->firstOrFail();
+
+        Livewire::actingAs($sales)
+            ->test(CreateQuotation::class)
+            ->fillForm([
+                'prospect_id' => $prospect->id,
+                'status' => QuotationStatus::Draft->value,
+                'issue_date' => now()->toDateString(),
+                'discount' => 0,
+                'tax_percent' => 0,
+                'items' => [
+                    ['vendor_item_id' => $vendorItem->id, 'description' => $vendorItem->name, 'quantity' => 1, 'unit_price' => 500000, 'cost_price' => 300000],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $quotation = Quotation::query()->where('prospect_id', $prospect->id)->whereNull('project_id')->latest('id')->firstOrFail();
+
+        $this->assertSame($prospect->id, $quotation->prospect_id);
+    }
+
+    public function test_approved_quotation_without_project_cannot_be_invoiced(): void
+    {
+        $prospect = Prospect::query()->where('name', 'Ayu & Fajar')->firstOrFail();
+        $quotation = Quotation::query()->where('prospect_id', $prospect->id)->firstOrFail();
+        $quotation->forceFill(['status' => QuotationStatus::Approved])->save();
+
+        $this->expectException(ValidationException::class);
+        app(CreateInvoiceFromQuotation::class)->execute($quotation->fresh());
+    }
+
+    public function test_creating_a_project_from_an_approved_quotation_turns_the_prospect_into_a_deal(): void
+    {
+        $prospect = Prospect::query()->where('name', 'Ayu & Fajar')->firstOrFail();
+        $quotation = Quotation::query()->where('prospect_id', $prospect->id)->firstOrFail();
+        $quotation->forceFill(['status' => QuotationStatus::Approved])->save();
+
+        $project = app(CreateProjectFromQuotation::class)->execute($quotation->fresh(), [
+            'name' => 'Pernikahan Ayu & Fajar',
+            'event_type' => EventType::Pernikahan->value,
+            'event_date' => now()->addMonths(2)->toDateString(),
+            'venue' => 'Royal Ambarrukmo',
+        ]);
+
+        $this->assertSame($project->id, $quotation->fresh()->project_id);
+        $this->assertSame($prospect->id, $project->prospect_id);
+        $this->assertSame(ProspectStatus::Deal, $prospect->fresh()->status);
+        $this->assertSame(
+            $project->id,
+            app(CreateInvoiceFromQuotation::class)->execute($quotation->fresh())->project_id,
+        );
     }
 }

@@ -2,18 +2,16 @@
 
 namespace App\Filament\Resources\Prospects;
 
-use App\Enums\CustomerType;
 use App\Enums\ProspectStatus;
+use App\Enums\ProspectType;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
-use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Prospects\Pages\CreateProspect;
 use App\Filament\Resources\Prospects\Pages\EditProspect;
 use App\Filament\Resources\Prospects\Pages\ListProspects;
 use App\Filament\Resources\Prospects\Pages\ViewProspect;
-use App\Models\Customer;
+use App\Filament\Resources\Prospects\RelationManagers\ProjectsRelationManager;
+use App\Filament\Resources\Prospects\RelationManagers\QuotationsRelationManager;
 use App\Models\Prospect;
-use App\Modules\MasterData\Actions\ConvertProspectToCustomer;
-use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -57,7 +55,7 @@ class ProspectResource extends Resource
         return $schema
             ->components([
                 Section::make('Data prospek')->icon(Heroicon::OutlinedUserPlus)
-                    ->description('Calon klien dicatat di sini sebelum menjadi pelanggan.')
+                    ->description('Semua klien dicatat di sini. Prospek yang sudah punya proyek otomatis berstatus Deal.')
                     ->schema([
                         TextInput::make('name')
                             ->label('Nama')
@@ -65,7 +63,7 @@ class ProspectResource extends Resource
                             ->maxLength(255),
                         Select::make('type')
                             ->label('Jenis')
-                            ->options(CustomerType::options())
+                            ->options(ProspectType::options())
                             ->required()
                             ->native(false),
                         TextInput::make('phone')
@@ -82,11 +80,11 @@ class ProspectResource extends Resource
                             ->columnSpanFull(),
                         Select::make('status')
                             ->label('Status')
-                            ->options(fn (?Prospect $record): array => $record?->customer_id
+                            ->options(fn (?Prospect $record): array => $record?->status === ProspectStatus::Deal
                                 ? ProspectStatus::options()
                                 : ProspectStatus::openOptions())
                             ->default(ProspectStatus::New->value)
-                            ->disabled(fn (?Prospect $record): bool => filled($record?->customer_id))
+                            ->disabled(fn (?Prospect $record): bool => $record?->status === ProspectStatus::Deal)
                             ->required()
                             ->native(false),
                         Textarea::make('address')
@@ -117,19 +115,17 @@ class ProspectResource extends Resource
                     ->color(fn (ProspectStatus $state): string => $state->color()),
                 TextColumn::make('phone')->label('Telepon')->searchable()->toggleable(),
                 TextColumn::make('email')->label('Email')->searchable()->wrap()->toggleable(),
-                TextColumn::make('customer.name')->label('Pelanggan')->placeholder('—')->wrap()->toggleable(),
                 TextColumn::make('updated_at')->label('Diubah')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')->label('Status')->options(ProspectStatus::options()),
-                SelectFilter::make('type')->label('Jenis')->options(CustomerType::options()),
+                SelectFilter::make('type')->label('Jenis')->options(ProspectType::options()),
                 TrashedFilter::make(),
             ])
             ->recordActions([
                 ActionGroup::make([
                     ViewAction::make(),
                     EditAction::make(),
-                    self::convertAction(),
                     DeleteAction::make(),
                     RestoreAction::make(),
                 ]),
@@ -142,34 +138,11 @@ class ProspectResource extends Resource
             ]);
     }
 
-    public static function convertAction(): Action
-    {
-        return Action::make('convert')
-            ->label('Jadikan pelanggan')
-            ->icon(Heroicon::OutlinedUserPlus)
-            ->requiresConfirmation()
-            ->modalHeading('Jadikan pelanggan')
-            ->modalDescription('Nama, kontak, dan catatan prospek disalin menjadi pelanggan. Status prospek berubah menjadi sudah menjadi pelanggan.')
-            ->visible(fn (Prospect $record): bool => self::canConvert($record))
-            ->action(function (Prospect $record) {
-                $customer = app(ConvertProspectToCustomer::class)->execute($record);
-
-                return redirect(CustomerResource::getUrl('view', ['record' => $customer]));
-            });
-    }
-
-    public static function canConvert(Prospect $record): bool
-    {
-        $user = auth()->user();
-
-        return $record->customer_id === null
-            && $user?->can('update', $record)
-            && $user->can('create', Customer::class);
-    }
-
     public static function getRelations(): array
     {
         return [
+            ProjectsRelationManager::class,
+            QuotationsRelationManager::class,
             ActivitiesRelationManager::class,
         ];
     }

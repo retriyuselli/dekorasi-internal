@@ -19,6 +19,7 @@ class Quotation extends Model
     protected $fillable = [
         'company_id',
         'number',
+        'prospect_id',
         'project_id',
         'status',
         'issue_date',
@@ -53,6 +54,14 @@ class Quotation extends Model
             'tax_amount' => 'decimal:2',
             'total' => 'decimal:2',
         ];
+    }
+
+    /**
+     * @return BelongsTo<Prospect, $this>
+     */
+    public function prospect(): BelongsTo
+    {
+        return $this->belongsTo(Prospect::class);
     }
 
     /**

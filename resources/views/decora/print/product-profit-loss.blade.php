@@ -106,15 +106,15 @@
     <h2>Laba rugi</h2>
     <table class="summary">
         <tr>
-            <td>Pendapatan (harga jual paket)</td>
-            <td class="num">Rp {{ number_format($revenue, 0, ',', '.') }}</td>
+            <td>Total harga jual (harga jual × jumlah)</td>
+            <td class="num">Rp {{ number_format($componentSell, 0, ',', '.') }}</td>
         </tr>
         <tr>
-            <td>Harga pokok (total harga modal komponen)</td>
+            <td>Total modal (harga modal × jumlah)</td>
             <td class="num">Rp {{ number_format($cost, 0, ',', '.') }}</td>
         </tr>
         <tr class="total">
-            <td>Laba kotor</td>
+            <td>Laba kotor (total harga jual − total modal)</td>
             <td class="num {{ $profit >= 0 ? 'profit' : 'loss' }}">Rp {{ number_format($profit, 0, ',', '.') }}</td>
         </tr>
         <tr>

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\Customer;
 use App\Models\Prospect;
 use App\Models\User;
 use App\Models\Vendor;
@@ -27,10 +26,6 @@ class MasterDataOverview extends StatsOverviewWidget
 
         if ($user instanceof User && $user->can('viewAny', Prospect::class)) {
             $stats[] = Stat::make('Prospek', (string) Prospect::query()->count());
-        }
-
-        if ($user instanceof User && $user->can('viewAny', Customer::class)) {
-            $stats[] = Stat::make('Pelanggan', (string) Customer::query()->count());
         }
 
         if ($user instanceof User && $user->can('viewAny', Vendor::class)) {

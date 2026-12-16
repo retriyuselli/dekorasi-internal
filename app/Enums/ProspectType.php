@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum CustomerType: string
+enum ProspectType: string
 {
     case Individual = 'perorangan';
     case Company = 'perusahaan';

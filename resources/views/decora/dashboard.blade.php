@@ -100,7 +100,7 @@
                                 <span class="dot" aria-hidden="true"></span>
                                 <div>
                                     <strong>{{ $project->name }}</strong>
-                                    <span>{{ $project->event_date->locale('id')->translatedFormat('d M Y') }} · {{ $project->customer?->name ?? 'Tanpa pelanggan' }}{{ $project->venue ? ' · '.$project->venue : '' }}</span>
+                                    <span>{{ $project->event_date->locale('id')->translatedFormat('d M Y') }} · {{ $project->prospect?->name ?? 'Tanpa prospek' }}{{ $project->venue ? ' · '.$project->venue : '' }}</span>
                                 </div>
                             </li>
                         @endforeach

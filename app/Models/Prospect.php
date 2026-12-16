@@ -2,14 +2,14 @@
 
 namespace App\Models;
 
-use App\Enums\CustomerType;
 use App\Enums\ProspectStatus;
+use App\Enums\ProspectType;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\LogsMasterData;
 use Database\Factories\ProspectFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Prospect extends Model
@@ -27,31 +27,29 @@ class Prospect extends Model
         'event_interest',
         'status',
         'notes',
-        'customer_id',
     ];
 
     protected function casts(): array
     {
         return [
-            'type' => CustomerType::class,
+            'type' => ProspectType::class,
             'status' => ProspectStatus::class,
         ];
     }
 
-    protected static function booted(): void
+    /**
+     * @return HasMany<Project, $this>
+     */
+    public function projects(): HasMany
     {
-        static::saving(function (Prospect $prospect): void {
-            if ($prospect->customer_id) {
-                $prospect->status = ProspectStatus::Converted;
-            }
-        });
+        return $this->hasMany(Project::class)->orderByDesc('event_date');
     }
 
     /**
-     * @return BelongsTo<Customer, $this>
+     * @return HasMany<Quotation, $this>
      */
-    public function customer(): BelongsTo
+    public function quotations(): HasMany
     {
-        return $this->belongsTo(Customer::class);
+        return $this->hasMany(Quotation::class)->orderByDesc('issue_date')->orderByDesc('id');
     }
 }

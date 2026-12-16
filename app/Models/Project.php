@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EventType;
 use App\Enums\ProjectStatus;
+use App\Enums\ProspectStatus;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\LogsMasterData;
 use Database\Factories\ProjectFactory;
@@ -22,7 +23,7 @@ class Project extends Model
         'company_id',
         'code',
         'name',
-        'customer_id',
+        'prospect_id',
         'event_type',
         'event_date',
         'venue',
@@ -38,6 +39,14 @@ class Project extends Model
             if (blank($project->code)) {
                 $project->code = self::nextCode();
             }
+        });
+
+        // Prospek yang sudah punya proyek otomatis menjadi Deal.
+        static::created(function (Project $project): void {
+            Prospect::query()
+                ->whereKey($project->prospect_id)
+                ->where('status', '!=', ProspectStatus::Lost)
+                ->update(['status' => ProspectStatus::Deal]);
         });
     }
 
@@ -69,16 +78,19 @@ class Project extends Model
     }
 
     /**
-     * @return BelongsTo<Customer, $this>
+     * @return HasMany<Quotation, $this>
      */
     public function quotations(): HasMany
     {
         return $this->hasMany(Quotation::class)->orderByDesc('issue_date')->orderByDesc('id');
     }
 
-    public function customer(): BelongsTo
+    /**
+     * @return BelongsTo<Prospect, $this>
+     */
+    public function prospect(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Prospect::class);
     }
 
     /**

@@ -181,9 +181,8 @@ class ProductResource extends Resource
         $components = $get('components') ?? [];
         $cost = (float) Product::totalsFor($components);
         $componentSell = (float) Product::totalsFor($components, 'sell');
-        $package = (float) Money::amount($get('sell_price'));
-        $profit = $package - $cost;
-        $margin = $package > 0 ? number_format($profit / $package * 100, 1, ',', '.').'%' : '-';
+        $profit = $componentSell - $cost;
+        $margin = $componentSell > 0 ? number_format($profit / $componentSell * 100, 1, ',', '.').'%' : '-';
 
         $card = fn (string $label, string $value, string $note, string $background = '#ffffff', string $color = '#111827'): string => '<div style="border:1px solid #e5e7eb;border-radius:14px;padding:14px 16px;background:'.$background.';">'
             .'<div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b7280;">'.e($label).'</div>'
@@ -195,18 +194,77 @@ class ProductResource extends Resource
 
         return new HtmlString(
             '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">'
-            .$card('Harga modal', Money::rupiah($cost), 'Total dari semua komponen')
-            .$card('Harga jual komponen', Money::rupiah($componentSell), 'Total harga jual vendor × jumlah')
-            .$card('Harga jual paket', Money::rupiah($package), 'Harga yang dibayar klien')
+            .$card('Total modal', Money::rupiah($cost), 'Harga modal × jumlah, semua komponen')
+            .$card('Total harga jual', Money::rupiah($componentSell), 'Harga jual × jumlah, semua komponen')
             .$card(
                 'Laba kotor paket',
                 Money::rupiah($profit),
-                $package > 0 ? 'Margin '.$margin : 'Isi harga jual paket',
+                $componentSell > 0 ? 'Total jual − total modal · margin '.$margin : 'Isi harga komponen',
                 $profitPositive ? '#ecfdf5' : '#fef2f2',
                 $profitPositive ? '#065f46' : '#991b1b',
             )
             .'</div>'
         );
+    }
+
+    /**
+     * Preview paket dari data yang tersimpan: komponen dan ringkasan harga.
+     */
+    public static function previewHtml(Product $record): HtmlString
+    {
+        $record->loadMissing('components.vendorItem.vendor');
+
+        if ($record->components->isEmpty()) {
+            return new HtmlString('<p style="color:#6b7280;">Belum ada komponen vendor.</p>');
+        }
+
+        $cell = 'padding:7px 8px;border-bottom:1px solid #e5e7eb;';
+        $right = $cell.'text-align:right;white-space:nowrap;';
+        $head = 'padding:7px 8px;background:#f3f4f6;text-align:left;font-size:12px;text-transform:uppercase;color:#374151;';
+        $headRight = $head.'text-align:right;';
+
+        $rows = $record->components->map(function ($component) use ($cell, $right): string {
+            $vendorItem = $component->vendorItem;
+            $quantity = Money::amount($component->quantity);
+            $costUnit = Money::amount($vendorItem?->cost_price);
+            $sellUnit = Money::amount($vendorItem?->sell_price);
+
+            return '<tr>'
+                .'<td style="'.$cell.'">'.e($vendorItem?->name ?? '-').'<div style="color:#6b7280;font-size:12px;">'.e($vendorItem?->vendor?->name ?? '').'</div></td>'
+                .'<td style="'.$right.'">'.e(rtrim(rtrim(number_format($quantity, 2, ',', '.'), '0'), ',')).'</td>'
+                .'<td style="'.$right.'">'.e(Money::rupiah($costUnit * $quantity)).'</td>'
+                .'<td style="'.$right.'">'.e(Money::rupiah($sellUnit * $quantity)).'</td>'
+                .'</tr>';
+        })->implode('');
+
+        $cost = (float) Product::totalsFor($record->components->map(fn ($c): array => [
+            'vendor_item_id' => $c->vendor_item_id,
+            'quantity' => $c->quantity,
+        ]));
+        $componentSell = (float) Product::totalsFor($record->components->map(fn ($c): array => [
+            'vendor_item_id' => $c->vendor_item_id,
+            'quantity' => $c->quantity,
+        ]), 'sell');
+        $profit = $componentSell - $cost;
+
+        $summary = fn (string $label, string $value, string $style = ''): string => '<tr>'
+            .'<td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;'.$style.'">'.e($label).'</td>'
+            .'<td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;'.$style.'">'.e($value).'</td>'
+            .'</tr>';
+
+        return new HtmlString('<div style="overflow-x:auto;">'
+            .'<table style="width:100%;border-collapse:collapse;font-size:14px;">'
+            .'<thead><tr>'
+            .'<th style="'.$head.'">Barang atau jasa</th>'
+            .'<th style="'.$headRight.'">Jumlah</th>'
+            .'<th style="'.$headRight.'">Total modal</th>'
+            .'<th style="'.$headRight.'">Total harga jual</th>'
+            .'</tr></thead><tbody>'.$rows.'</tbody></table>'
+            .'<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;">'
+            .$summary('Total modal', Money::rupiah($cost))
+            .$summary('Total harga jual', Money::rupiah($componentSell))
+            .$summary('Laba kotor (total harga jual − total modal)', Money::rupiah($profit), 'font-weight:700;')
+            .'</table></div>');
     }
 
     public static function table(Table $table): Table

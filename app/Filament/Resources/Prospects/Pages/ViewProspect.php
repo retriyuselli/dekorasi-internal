@@ -13,7 +13,6 @@ class ViewProspect extends ViewRecord
     protected function getActions(): array
     {
         return [
-            ProspectResource::convertAction(),
             EditAction::make(),
         ];
     }

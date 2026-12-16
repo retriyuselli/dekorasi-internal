@@ -20,7 +20,7 @@ class DocumentPrintController extends Controller
     {
         abort_unless($request->user()?->can('view', $quotation), 403);
 
-        $quotation->load(['project.customer', 'items']);
+        $quotation->load(['prospect', 'project', 'items']);
 
         return view('decora.print.quotation', [
             'quotation' => $quotation,
@@ -32,7 +32,7 @@ class DocumentPrintController extends Controller
     {
         abort_unless($request->user()?->can('view', $invoice), 403);
 
-        $invoice->load(['project.customer', 'items', 'payments', 'quotation']);
+        $invoice->load(['project.prospect', 'items', 'payments', 'quotation']);
 
         return view('decora.print.invoice', [
             'invoice' => $invoice,
@@ -68,8 +68,7 @@ class DocumentPrintController extends Controller
 
         $cost = $rows->sum('cost_total');
         $componentSell = $rows->sum('sell_total');
-        $revenue = Money::amount($product->sell_price);
-        $profit = $revenue - $cost;
+        $profit = $componentSell - $cost;
 
         $company = Company::query()->first();
 
@@ -78,9 +77,8 @@ class DocumentPrintController extends Controller
             'rows' => $rows,
             'cost' => $cost,
             'componentSell' => $componentSell,
-            'revenue' => $revenue,
             'profit' => $profit,
-            'margin' => $revenue > 0 ? $profit / $revenue * 100 : null,
+            'margin' => $componentSell > 0 ? $profit / $componentSell * 100 : null,
             'company' => $company,
             'logo' => self::logoDataUri($company?->logo_path),
         ])->setPaper('a4');

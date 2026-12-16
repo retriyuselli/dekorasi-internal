@@ -44,7 +44,7 @@ class DecoraHomeController extends Controller
                 : 0,
             'upcomingProjects' => $canSeeProjects
                 ? Project::query()
-                    ->with('customer')
+                    ->with('prospect')
                     ->whereIn('status', ProjectStatus::openCases())
                     ->whereDate('event_date', '>=', today())
                     ->orderBy('event_date')
@@ -145,7 +145,6 @@ class DecoraHomeController extends Controller
                 $name = $activity->subject?->name;
                 $type = match (class_basename((string) $activity->subject_type)) {
                     'Prospect' => 'Prospek',
-                    'Customer' => 'Pelanggan',
                     'Project' => 'Proyek',
                     'Quotation' => 'Penawaran',
                     'Invoice' => 'Invoice',

@@ -2,16 +2,15 @@
 
 namespace Database\Seeders;
 
-use App\Enums\CustomerType;
 use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Enums\ProspectStatus;
+use App\Enums\ProspectType;
 use App\Enums\QuotationStatus;
 use App\Enums\StockCondition;
 use App\Enums\VendorCategory;
 use App\Models\Category;
 use App\Models\Company;
-use App\Models\Customer;
 use App\Models\Item;
 use App\Models\Product;
 use App\Models\ProductItem;
@@ -39,12 +38,11 @@ class DecorationDemoSeeder extends Seeder
     {
         $company = Company::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
 
-        Customer::query()->where('email', 'pelanggan@contoh.test')->forceDelete();
+        Prospect::query()->where('email', 'pelanggan@contoh.test')->forceDelete();
         Vendor::query()->where('email', 'vendor@contoh.test')->forceDelete();
 
         $this->seedUsers($company);
         $this->seedProspects($company);
-        $this->seedCustomers($company);
         $this->seedVendors($company);
         $this->seedCategories();
         $this->seedUnits();
@@ -112,6 +110,7 @@ class DecorationDemoSeeder extends Seeder
         }
 
         $quotations = [
+            ['prospect' => 'Ayu & Fajar', 'project' => null, 'status' => QuotationStatus::Draft, 'items' => [0, 1], 'discount' => 0, 'tax' => 0, 'terms' => 'Harga dapat berubah sesuai tanggal acara dan ketersediaan.'],
             ['project' => 'Resepsi Rina & Andika', 'status' => QuotationStatus::Sent, 'items' => [0, 1, 2], 'discount' => 0, 'tax' => 0, 'terms' => 'DP 50% saat penawaran disetujui, pelunasan H-3 acara.'],
             ['project' => 'Gathering Tahunan Sinar Acara', 'status' => QuotationStatus::Draft, 'items' => [2, 3], 'discount' => 0, 'tax' => 0, 'terms' => null],
             ['project' => 'Booth Pariwisata Bandung', 'status' => QuotationStatus::Approved, 'items' => [1, 4], 'discount' => 100000, 'tax' => 0, 'terms' => 'Pembayaran 14 hari setelah invoice diterbitkan.'],
@@ -119,9 +118,15 @@ class DecorationDemoSeeder extends Seeder
         ];
 
         foreach ($quotations as $row) {
-            $project = Project::query()->where('name', $row['project'])->firstOrFail();
+            $project = isset($row['project']) ? Project::query()->where('name', $row['project'])->firstOrFail() : null;
+            $prospect = $project
+                ? Prospect::query()->findOrFail($project->prospect_id)
+                : Prospect::query()->where('name', $row['prospect'])->firstOrFail();
 
-            if (Quotation::query()->where('project_id', $project->id)->exists()) {
+            if (Quotation::query()
+                ->where('prospect_id', $prospect->id)
+                ->when($project, fn ($query) => $query->where('project_id', $project->id), fn ($query) => $query->whereNull('project_id'))
+                ->exists()) {
                 continue;
             }
 
@@ -142,7 +147,8 @@ class DecorationDemoSeeder extends Seeder
 
             $quotation = Quotation::query()->create([
                 'company_id' => $company->id,
-                'project_id' => $project->id,
+                'prospect_id' => $prospect->id,
+                'project_id' => $project?->id,
                 'status' => $row['status'],
                 'issue_date' => now()->subDays(3)->toDateString(),
                 'valid_until' => now()->addDays(14)->toDateString(),
@@ -174,20 +180,20 @@ class DecorationDemoSeeder extends Seeder
     private function seedProjects(Company $company): void
     {
         $projects = [
-            ['name' => 'Resepsi Rina & Andika', 'customer' => 'Rina & Andika', 'event_type' => EventType::Pernikahan, 'days' => 10, 'venue' => 'Ballroom Kemang Garden', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Konsep garden party, dekor pelaminan dan meja tamu.'],
-            ['name' => 'Gathering Tahunan Sinar Acara', 'customer' => 'PT Sinar Acara Indonesia', 'event_type' => EventType::Gathering, 'days' => 21, 'venue' => 'Hotel SCBD, Jakarta', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::New, 'notes' => 'Menunggu persetujuan anggaran dari HRD.'],
-            ['name' => 'Booth Pariwisata Bandung', 'customer' => 'Dinas Pariwisata Kota Bandung', 'event_type' => EventType::Pameran, 'days' => 35, 'venue' => 'Gedung Merdeka, Bandung', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Booth 3x4 m dengan signage.'],
-            ['name' => 'Dekor Ballroom Grand Melati', 'customer' => 'Hotel Grand Melati', 'event_type' => EventType::Pernikahan, 'days' => -7, 'venue' => 'Ballroom Grand Melati, Surabaya', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::Done, 'notes' => 'Paket wedding ballroom, sudah selesai.'],
+            ['name' => 'Resepsi Rina & Andika', 'prospect' => 'Rina & Andika', 'event_type' => EventType::Pernikahan, 'days' => 10, 'venue' => 'Ballroom Kemang Garden', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Konsep garden party, dekor pelaminan dan meja tamu.'],
+            ['name' => 'Gathering Tahunan Sinar Acara', 'prospect' => 'PT Sinar Acara Indonesia', 'event_type' => EventType::Gathering, 'days' => 21, 'venue' => 'Hotel SCBD, Jakarta', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::New, 'notes' => 'Menunggu persetujuan anggaran dari HRD.'],
+            ['name' => 'Booth Pariwisata Bandung', 'prospect' => 'Dinas Pariwisata Kota Bandung', 'event_type' => EventType::Pameran, 'days' => 35, 'venue' => 'Gedung Merdeka, Bandung', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Booth 3x4 m dengan signage.'],
+            ['name' => 'Dekor Ballroom Grand Melati', 'prospect' => 'Hotel Grand Melati', 'event_type' => EventType::Pernikahan, 'days' => -7, 'venue' => 'Ballroom Grand Melati, Surabaya', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::Done, 'notes' => 'Paket wedding ballroom, sudah selesai.'],
         ];
 
         foreach ($projects as $row) {
-            $customer = Customer::query()->where('name', $row['customer'])->firstOrFail();
+            $prospect = Prospect::query()->where('name', $row['prospect'])->firstOrFail();
             $manager = User::query()->where('email', $row['pm'])->first();
 
             Project::query()->firstOrCreate(
                 ['company_id' => $company->id, 'name' => $row['name']],
                 [
-                    'customer_id' => $customer->id,
+                    'prospect_id' => $prospect->id,
                     'event_type' => $row['event_type'],
                     'event_date' => now()->addDays($row['days'])->toDateString(),
                     'venue' => $row['venue'],
@@ -232,43 +238,30 @@ class DecorationDemoSeeder extends Seeder
     private function seedProspects(Company $company): void
     {
         $prospects = [
-            ['name' => 'Ayu & Fajar', 'type' => CustomerType::Individual, 'email' => 'ayu.fajar@prospek.test', 'phone' => '081230010001', 'address' => 'Cilandak, Jakarta Selatan', 'event_interest' => 'Pernikahan garden di Royal Ambarrukmo', 'status' => ProspectStatus::New, 'notes' => 'Baru minta kisaran backdrop dan pelaminan.'],
-            ['name' => 'PT Langit Cerah', 'type' => CustomerType::Company, 'email' => 'hr@langitcerah.test', 'phone' => '0215003002', 'address' => 'Sudirman, Jakarta Pusat', 'event_interest' => 'Gathering karyawan', 'status' => ProspectStatus::Contacted, 'notes' => 'Sudah dihubungi, menunggu tanggal venue.'],
-            ['name' => 'Keluarga Wijaya', 'type' => CustomerType::Individual, 'email' => 'wijaya@prospek.test', 'phone' => '081230010003', 'address' => 'Bogor', 'event_interest' => 'Akad dan resepsi adat', 'status' => ProspectStatus::Interested, 'notes' => 'Tertarik paket pelaminan dan bunga.'],
-            ['name' => 'Dinas Kebudayaan Sleman', 'type' => CustomerType::Company, 'email' => 'pameran@kebudayaan.sleman.test', 'phone' => '02745003004', 'address' => 'Sleman, Yogyakarta', 'event_interest' => 'Pameran budaya', 'status' => ProspectStatus::Contacted, 'notes' => 'Butuh booth dan signage.'],
-            ['name' => 'Sinta Maharani', 'type' => CustomerType::Individual, 'email' => 'sinta.maharani@prospek.test', 'phone' => '081230010005', 'address' => 'Semarang', 'event_interest' => 'Lamaran', 'status' => ProspectStatus::New, 'notes' => 'Menunggu konsep warna dari keluarga.'],
-            ['name' => 'Hotel Pantai Senja', 'type' => CustomerType::Company, 'email' => 'banquet@pantaisenja.test', 'phone' => '03615003006', 'address' => 'Kuta, Bali', 'event_interest' => 'Paket wedding ballroom', 'status' => ProspectStatus::Interested, 'notes' => 'Minta contoh lighting dan drapery.'],
-            ['name' => 'Komunitas Fotografi Jogja', 'type' => CustomerType::Company, 'email' => 'acara@fotografi.jogja.test', 'phone' => '081230010007', 'address' => 'Yogyakarta', 'event_interest' => 'Pameran foto', 'status' => ProspectStatus::Lost, 'notes' => 'Anggaran belum cukup, ditunda tahun depan.'],
-            ['name' => 'Raka Pratama', 'type' => CustomerType::Individual, 'email' => 'raka.pratama@prospek.test', 'phone' => '081230010008', 'address' => 'Depok', 'event_interest' => 'Syukuran rumah', 'status' => ProspectStatus::New, 'notes' => 'Butuh tenda dan kursi tamu.'],
-            ['name' => 'Yayasan Cahaya Ilmu', 'type' => CustomerType::Company, 'email' => 'acara@cahayailmu.test', 'phone' => '0215003009', 'address' => 'Tangerang Selatan', 'event_interest' => 'Malam penghargaan', 'status' => ProspectStatus::Contacted, 'notes' => 'Panggung, backdrop, dan standing lamp.'],
-            ['name' => 'CV Rimba Dekor', 'type' => CustomerType::Company, 'email' => 'mitra@rimbadekor.test', 'phone' => '081230010010', 'address' => 'Malang', 'event_interest' => 'Kerja sama wedding organizer', 'status' => ProspectStatus::Interested, 'notes' => 'Ingin jadi mitra pasokan dekor.'],
+            ['name' => 'Ayu & Fajar', 'type' => ProspectType::Individual, 'email' => 'ayu.fajar@prospek.test', 'phone' => '081230010001', 'address' => 'Cilandak, Jakarta Selatan', 'event_interest' => 'Pernikahan garden di Royal Ambarrukmo', 'status' => ProspectStatus::New, 'notes' => 'Baru minta kisaran backdrop dan pelaminan.'],
+            ['name' => 'PT Langit Cerah', 'type' => ProspectType::Company, 'email' => 'hr@langitcerah.test', 'phone' => '0215003002', 'address' => 'Sudirman, Jakarta Pusat', 'event_interest' => 'Gathering karyawan', 'status' => ProspectStatus::Contacted, 'notes' => 'Sudah dihubungi, menunggu tanggal venue.'],
+            ['name' => 'Keluarga Wijaya', 'type' => ProspectType::Individual, 'email' => 'wijaya@prospek.test', 'phone' => '081230010003', 'address' => 'Bogor', 'event_interest' => 'Akad dan resepsi adat', 'status' => ProspectStatus::Interested, 'notes' => 'Tertarik paket pelaminan dan bunga.'],
+            ['name' => 'Dinas Kebudayaan Sleman', 'type' => ProspectType::Company, 'email' => 'pameran@kebudayaan.sleman.test', 'phone' => '02745003004', 'address' => 'Sleman, Yogyakarta', 'event_interest' => 'Pameran budaya', 'status' => ProspectStatus::Contacted, 'notes' => 'Butuh booth dan signage.'],
+            ['name' => 'Sinta Maharani', 'type' => ProspectType::Individual, 'email' => 'sinta.maharani@prospek.test', 'phone' => '081230010005', 'address' => 'Semarang', 'event_interest' => 'Lamaran', 'status' => ProspectStatus::New, 'notes' => 'Menunggu konsep warna dari keluarga.'],
+            ['name' => 'Hotel Pantai Senja', 'type' => ProspectType::Company, 'email' => 'banquet@pantaisenja.test', 'phone' => '03615003006', 'address' => 'Kuta, Bali', 'event_interest' => 'Paket wedding ballroom', 'status' => ProspectStatus::Interested, 'notes' => 'Minta contoh lighting dan drapery.'],
+            ['name' => 'Komunitas Fotografi Jogja', 'type' => ProspectType::Company, 'email' => 'acara@fotografi.jogja.test', 'phone' => '081230010007', 'address' => 'Yogyakarta', 'event_interest' => 'Pameran foto', 'status' => ProspectStatus::Lost, 'notes' => 'Anggaran belum cukup, ditunda tahun depan.'],
+            ['name' => 'Raka Pratama', 'type' => ProspectType::Individual, 'email' => 'raka.pratama@prospek.test', 'phone' => '081230010008', 'address' => 'Depok', 'event_interest' => 'Syukuran rumah', 'status' => ProspectStatus::New, 'notes' => 'Butuh tenda dan kursi tamu.'],
+            ['name' => 'Yayasan Cahaya Ilmu', 'type' => ProspectType::Company, 'email' => 'acara@cahayailmu.test', 'phone' => '0215003009', 'address' => 'Tangerang Selatan', 'event_interest' => 'Malam penghargaan', 'status' => ProspectStatus::Contacted, 'notes' => 'Panggung, backdrop, dan standing lamp.'],
+            ['name' => 'CV Rimba Dekor', 'type' => ProspectType::Company, 'email' => 'mitra@rimbadekor.test', 'phone' => '081230010010', 'address' => 'Malang', 'event_interest' => 'Kerja sama wedding organizer', 'status' => ProspectStatus::Interested, 'notes' => 'Ingin jadi mitra pasokan dekor.'],
+            ['name' => 'Rina & Andika', 'type' => ProspectType::Individual, 'email' => 'rina.andika@acara.test', 'phone' => '081210010001', 'address' => 'Kemang, Jakarta Selatan', 'event_interest' => 'Pernikahan garden party', 'status' => ProspectStatus::Deal, 'notes' => 'Resepsi pernikahan, konsep garden party.'],
+            ['name' => 'Keluarga Hartono', 'type' => ProspectType::Individual, 'email' => 'hartono@acara.test', 'phone' => '081210010002', 'address' => 'Menteng, Jakarta Pusat', 'event_interest' => 'Akad dan resepsi di rumah', 'status' => ProspectStatus::Interested, 'notes' => 'Akad dan resepsi di rumah.'],
+            ['name' => 'PT Sinar Acara Indonesia', 'type' => ProspectType::Company, 'email' => 'event@sinaracara.test', 'phone' => '0215001003', 'address' => 'SCBD, Jakarta Selatan', 'event_interest' => 'Gathering karyawan', 'status' => ProspectStatus::Deal, 'notes' => 'Gathering tahunan karyawan.'],
+            ['name' => 'Sarah Melati', 'type' => ProspectType::Individual, 'email' => 'sarah.melati@acara.test', 'phone' => '081210010004', 'address' => 'Bandung', 'event_interest' => 'Lamaran adat Sunda', 'status' => ProspectStatus::Interested, 'notes' => 'Lamaran adat Sunda.'],
+            ['name' => 'Dinas Pariwisata Kota Bandung', 'type' => ProspectType::Company, 'email' => 'pameran@dispar.bandung.test', 'phone' => '0225001005', 'address' => 'Balai Kota Bandung', 'event_interest' => 'Booth pameran pariwisata', 'status' => ProspectStatus::Deal, 'notes' => 'Booth pameran pariwisata.'],
+            ['name' => 'Hotel Grand Melati', 'type' => ProspectType::Company, 'email' => 'banquet@grandmelati.test', 'phone' => '0315001006', 'address' => 'Surabaya', 'event_interest' => 'Paket wedding ballroom', 'status' => ProspectStatus::Deal, 'notes' => 'Dekor ballroom untuk wedding package.'],
+            ['name' => 'Komunitas Seniman Muda', 'type' => ProspectType::Company, 'email' => 'pameran@senimanmuda.test', 'phone' => '081210010007', 'address' => 'Yogyakarta', 'event_interest' => 'Pameran seni dan instalasi bunga', 'status' => ProspectStatus::Interested, 'notes' => 'Pameran seni dan instalasi bunga.'],
+            ['name' => 'Budi Santoso', 'type' => ProspectType::Individual, 'email' => 'budi.santoso@acara.test', 'phone' => '081210010008', 'address' => 'Bekasi', 'event_interest' => 'Syukuran rumah baru', 'status' => ProspectStatus::Interested, 'notes' => 'Syukuran rumah baru.'],
+            ['name' => 'Yayasan Pelita Kasih', 'type' => ProspectType::Company, 'email' => 'acara@pelitakasih.test', 'phone' => '0215001009', 'address' => 'Tangerang', 'event_interest' => 'Malam amal', 'status' => ProspectStatus::Interested, 'notes' => 'Malam amal, panggung dan backdrop.'],
+            ['name' => 'CV Nuansa Pesta', 'type' => ProspectType::Company, 'email' => 'proyek@nuansapesta.test', 'phone' => '03615001010', 'address' => 'Denpasar, Bali', 'event_interest' => 'Kerja sama wedding organizer', 'status' => ProspectStatus::Interested, 'notes' => 'Mitra wedding organizer, butuh stok dekor.'],
         ];
 
         foreach ($prospects as $row) {
             Prospect::query()->updateOrCreate(
-                ['company_id' => $company->id, 'email' => $row['email']],
-                $row,
-            );
-        }
-    }
-
-    private function seedCustomers(Company $company): void
-    {
-        $customers = [
-            ['name' => 'Rina & Andika', 'type' => CustomerType::Individual, 'email' => 'rina.andika@acara.test', 'phone' => '081210010001', 'address' => 'Kemang, Jakarta Selatan', 'notes' => 'Resepsi pernikahan, konsep garden party.'],
-            ['name' => 'Keluarga Hartono', 'type' => CustomerType::Individual, 'email' => 'hartono@acara.test', 'phone' => '081210010002', 'address' => 'Menteng, Jakarta Pusat', 'notes' => 'Akad dan resepsi di rumah.'],
-            ['name' => 'PT Sinar Acara Indonesia', 'type' => CustomerType::Company, 'email' => 'event@sinaracara.test', 'phone' => '0215001003', 'address' => 'SCBD, Jakarta Selatan', 'notes' => 'Gathering tahunan karyawan.'],
-            ['name' => 'Sarah Melati', 'type' => CustomerType::Individual, 'email' => 'sarah.melati@acara.test', 'phone' => '081210010004', 'address' => 'Bandung', 'notes' => 'Lamaran adat Sunda.'],
-            ['name' => 'Dinas Pariwisata Kota Bandung', 'type' => CustomerType::Company, 'email' => 'pameran@dispar.bandung.test', 'phone' => '0225001005', 'address' => 'Balai Kota Bandung', 'notes' => 'Booth pameran pariwisata.'],
-            ['name' => 'Hotel Grand Melati', 'type' => CustomerType::Company, 'email' => 'banquet@grandmelati.test', 'phone' => '0315001006', 'address' => 'Surabaya', 'notes' => 'Dekor ballroom untuk wedding package.'],
-            ['name' => 'Komunitas Seniman Muda', 'type' => CustomerType::Company, 'email' => 'pameran@senimanmuda.test', 'phone' => '081210010007', 'address' => 'Yogyakarta', 'notes' => 'Pameran seni dan instalasi bunga.'],
-            ['name' => 'Budi Santoso', 'type' => CustomerType::Individual, 'email' => 'budi.santoso@acara.test', 'phone' => '081210010008', 'address' => 'Bekasi', 'notes' => 'Syukuran rumah baru.'],
-            ['name' => 'Yayasan Pelita Kasih', 'type' => CustomerType::Company, 'email' => 'acara@pelitakasih.test', 'phone' => '0215001009', 'address' => 'Tangerang', 'notes' => 'Malam amal, panggung dan backdrop.'],
-            ['name' => 'CV Nuansa Pesta', 'type' => CustomerType::Company, 'email' => 'proyek@nuansapesta.test', 'phone' => '03615001010', 'address' => 'Denpasar, Bali', 'notes' => 'Mitra wedding organizer, butuh stok dekor.'],
-        ];
-
-        foreach ($customers as $row) {
-            Customer::query()->updateOrCreate(
                 ['company_id' => $company->id, 'email' => $row['email']],
                 $row,
             );

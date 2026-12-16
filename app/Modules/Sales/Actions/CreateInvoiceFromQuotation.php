@@ -24,6 +24,12 @@ class CreateInvoiceFromQuotation
                 ]);
             }
 
+            if ($locked->project_id === null) {
+                throw ValidationException::withMessages([
+                    'project_id' => 'Buat proyek dari penawaran ini sebelum membuat invoice.',
+                ]);
+            }
+
             if (Invoice::query()->where('quotation_id', $locked->id)->exists()) {
                 throw ValidationException::withMessages([
                     'status' => 'Penawaran ini sudah punya invoice.',

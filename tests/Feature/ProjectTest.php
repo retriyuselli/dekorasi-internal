@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Filament\Resources\Projects\Pages\CreateProject;
-use App\Models\Customer;
 use App\Models\Project;
+use App\Models\Prospect;
 use App\Models\User;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,19 +24,19 @@ class ProjectTest extends TestCase
         $this->seed();
     }
 
-    public function test_seeded_projects_are_linked_to_customers_and_managers(): void
+    public function test_seeded_projects_are_linked_to_prospects_and_managers(): void
     {
         $this->assertSame(4, Project::query()->count());
-        $this->assertSame(4, Project::query()->whereNotNull('customer_id')->count());
+        $this->assertSame(4, Project::query()->whereNotNull('prospect_id')->count());
         $this->assertSame(4, Project::query()->whereNotNull('project_manager_id')->count());
     }
 
     public function test_every_project_gets_a_sequential_code(): void
     {
-        $customer = Customer::query()->firstOrFail();
+        $prospect = Prospect::query()->firstOrFail();
 
-        $first = Project::factory()->create(['company_id' => $customer->company_id, 'customer_id' => $customer->id]);
-        $second = Project::factory()->create(['company_id' => $customer->company_id, 'customer_id' => $customer->id]);
+        $first = Project::factory()->create(['company_id' => $prospect->company_id, 'prospect_id' => $prospect->id]);
+        $second = Project::factory()->create(['company_id' => $prospect->company_id, 'prospect_id' => $prospect->id]);
 
         $prefix = 'PRJ-'.now()->format('Ym').'-';
 
@@ -52,7 +52,7 @@ class ProjectTest extends TestCase
     public function test_sales_can_create_a_project_and_staff_cannot_open_the_form(): void
     {
         $sales = User::query()->where('email', 'sales.dimas@dekorasi.local')->firstOrFail();
-        $customer = Customer::query()->where('name', 'Budi Santoso')->firstOrFail();
+        $prospect = Prospect::query()->where('name', 'Budi Santoso')->firstOrFail();
         $staff = User::factory()->create();
         $staff->assignRole(Roles::STAFF);
 
@@ -62,7 +62,7 @@ class ProjectTest extends TestCase
             ->test(CreateProject::class)
             ->fillForm([
                 'name' => 'Syukuran Rumah Baru Budi',
-                'customer_id' => $customer->id,
+                'prospect_id' => $prospect->id,
                 'event_type' => EventType::Lainnya->value,
                 'event_date' => now()->addMonth()->toDateString(),
                 'venue' => 'Rumah Bekasi',
@@ -73,7 +73,7 @@ class ProjectTest extends TestCase
 
         $project = Project::query()->where('name', 'Syukuran Rumah Baru Budi')->firstOrFail();
 
-        $this->assertSame($customer->id, $project->customer_id);
+        $this->assertSame($prospect->id, $project->prospect_id);
         $this->assertStringStartsWith('PRJ-', $project->code);
         $this->assertDatabaseHas('activity_log', [
             'subject_type' => Project::class,

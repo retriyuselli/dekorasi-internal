@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Enums\CustomerType;
 use App\Enums\ProspectStatus;
+use App\Enums\ProspectType;
 use App\Models\Company;
 use App\Models\Prospect;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -20,7 +20,7 @@ class ProspectFactory extends Factory
         return [
             'company_id' => Company::factory(),
             'name' => fake()->name(),
-            'type' => fake()->randomElement(CustomerType::cases()),
+            'type' => fake()->randomElement(ProspectType::cases()),
             'phone' => fake()->numerify('08##########'),
             'email' => fake()->safeEmail(),
             'address' => fake()->city(),

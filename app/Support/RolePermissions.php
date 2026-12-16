@@ -21,7 +21,6 @@ final class RolePermissions
     {
         return array_values(array_unique(array_merge(
             ShieldPermission::forSubject('Prospect', self::WRITE),
-            ShieldPermission::forSubject('Customer', self::WRITE),
             ShieldPermission::forSubject('Project', self::WRITE),
             ShieldPermission::forSubject('Product', self::WRITE),
             ShieldPermission::forSubject('Quotation', self::WRITE),
@@ -51,7 +50,6 @@ final class RolePermissions
                 ShieldPermission::forSubject('Invoice', self::READ),
                 ShieldPermission::forSubject('Payment', self::READ),
                 ShieldPermission::forSubject('Prospect', self::READ),
-                ShieldPermission::forSubject('Customer', self::READ),
                 ShieldPermission::forSubject('Project', self::READ),
                 ShieldPermission::forSubject('Product', self::READ),
                 ShieldPermission::forSubject('Vendor', self::READ),
@@ -66,7 +64,6 @@ final class RolePermissions
             ))),
             Roles::SALES => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::WRITE),
-                ShieldPermission::forSubject('Customer', self::WRITE),
                 ShieldPermission::forSubject('Project', self::WRITE),
                 ShieldPermission::forSubject('Product', self::WRITE),
                 ShieldPermission::forSubject('Quotation', self::WRITE),
@@ -78,7 +75,6 @@ final class RolePermissions
             ))),
             Roles::PROJECT_MANAGER => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::READ),
-                ShieldPermission::forSubject('Customer', self::READ),
                 ShieldPermission::forSubject('Project', self::WRITE),
                 ShieldPermission::forSubject('Product', self::WRITE),
                 ShieldPermission::forSubject('Quotation', self::READ),
@@ -91,7 +87,6 @@ final class RolePermissions
             ))),
             Roles::WAREHOUSE => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::READ),
-                ShieldPermission::forSubject('Customer', self::READ),
                 ShieldPermission::forSubject('Project', self::READ),
                 ShieldPermission::forSubject('Product', self::READ),
                 ShieldPermission::forSubject('Vendor', self::READ),
@@ -101,7 +96,6 @@ final class RolePermissions
             ))),
             Roles::FINANCE => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::READ),
-                ShieldPermission::forSubject('Customer', self::READ),
                 ShieldPermission::forSubject('Project', self::READ),
                 ShieldPermission::forSubject('Product', self::READ),
                 ShieldPermission::forSubject('Quotation', self::READ),
@@ -114,7 +108,6 @@ final class RolePermissions
             ))),
             Roles::STAFF => array_values(array_unique(array_merge(
                 ShieldPermission::forSubject('Prospect', self::READ),
-                ShieldPermission::forSubject('Customer', self::READ),
                 ShieldPermission::forSubject('Category', self::READ),
                 ShieldPermission::forSubject('Unit', self::READ),
             ))),

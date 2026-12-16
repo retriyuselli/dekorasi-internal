@@ -44,7 +44,7 @@
                     <p>Master Data</p>
                     <a class="item" href="{{ url('/admin/pengaturan-perusahaan') }}">@include('decora.icon', ['name' => 'building']) Profil Perusahaan</a>
                     <a class="item" href="{{ url('/admin/users') }}">@include('decora.icon', ['name' => 'users']) Pengguna & Hak Akses</a>
-                    <a class="item" href="{{ url('/admin/customers') }}">@include('decora.icon', ['name' => 'user']) Pelanggan</a>
+                    <a class="item" href="{{ url('/admin/prospects') }}">@include('decora.icon', ['name' => 'user']) Prospek</a>
                     <a class="item" href="{{ url('/admin/vendors') }}">@include('decora.icon', ['name' => 'truck']) Vendor / Supplier</a>
 
                     <p>Operasional</p>

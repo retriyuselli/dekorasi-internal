@@ -8,7 +8,7 @@ enum ProspectStatus: string
     case Contacted = 'dihubungi';
     case Interested = 'tertarik';
     case Lost = 'tidak_lanjut';
-    case Converted = 'menjadi_pelanggan';
+    case Deal = 'deal';
 
     public function label(): string
     {
@@ -17,7 +17,7 @@ enum ProspectStatus: string
             self::Contacted => 'Dihubungi',
             self::Interested => 'Tertarik',
             self::Lost => 'Tidak lanjut',
-            self::Converted => 'Menjadi pelanggan',
+            self::Deal => 'Deal',
         };
     }
 
@@ -28,7 +28,7 @@ enum ProspectStatus: string
             self::Contacted => 'info',
             self::Interested => 'warning',
             self::Lost => 'danger',
-            self::Converted => 'success',
+            self::Deal => 'success',
         };
     }
 
@@ -48,7 +48,7 @@ enum ProspectStatus: string
     public static function openOptions(): array
     {
         return collect(self::cases())
-            ->reject(fn (self $case): bool => $case === self::Converted)
+            ->reject(fn (self $case): bool => $case === self::Deal)
             ->mapWithKeys(fn (self $case): array => [$case->value => $case->label()])
             ->all();
     }

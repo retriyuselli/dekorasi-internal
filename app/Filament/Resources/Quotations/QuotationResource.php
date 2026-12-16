@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Quotations;
 
+use App\Enums\EventType;
 use App\Enums\QuotationStatus;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -11,9 +12,11 @@ use App\Filament\Resources\Quotations\Pages\ListQuotations;
 use App\Filament\Resources\Quotations\Pages\ViewQuotation;
 use App\Models\Invoice;
 use App\Models\Product;
+use App\Models\Project;
 use App\Models\Quotation;
 use App\Modules\Sales\Actions\CalculateDocumentTotals;
 use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
+use App\Modules\Sales\Actions\CreateProjectFromQuotation;
 use App\Support\Money;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -73,15 +76,24 @@ class QuotationResource extends Resource
         return $schema
             ->components([
                 Section::make('Data penawaran')
-                    ->description('Pilih proyek, status, dan masa berlaku. Nomor dibuat otomatis setelah disimpan.')
+                    ->description('Pilih prospek, status, dan masa berlaku. Proyek bisa dibuat setelah penawaran disetujui.')
                     ->icon(Heroicon::OutlinedDocumentText)
                     ->schema([
-                        Select::make('project_id')
-                            ->label('Proyek')
-                            ->relationship('project', 'name')
+                        Select::make('prospect_id')
+                            ->label('Prospek')
+                            ->relationship('prospect', 'name')
                             ->searchable()
                             ->preload()
                             ->required()
+                            ->native(false)
+                            ->live(),
+                        Select::make('project_id')
+                            ->label('Proyek')
+                            ->options(fn (Get $get): array => filled($get('prospect_id'))
+                                ? Project::query()->where('prospect_id', $get('prospect_id'))->pluck('name', 'id')->all()
+                                : [])
+                            ->disabled(fn (Get $get): bool => blank($get('prospect_id')))
+                            ->helperText('Kosongkan jika proyek belum dibuat.')
                             ->native(false),
                         Select::make('status')
                             ->label('Status')
@@ -248,7 +260,8 @@ class QuotationResource extends Resource
             ->stackedOnMobile()
             ->columns([
                 TextColumn::make('number')->label('Nomor')->searchable(),
-                TextColumn::make('project.name')->label('Proyek')->searchable()->wrap(),
+                TextColumn::make('prospect.name')->label('Prospek')->searchable()->wrap(),
+                TextColumn::make('project.name')->label('Proyek')->placeholder('Belum dibuat')->wrap(),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -303,11 +316,39 @@ class QuotationResource extends Resource
             });
     }
 
+    public static function createProjectAction(): Action
+    {
+        return Action::make('createProject')
+            ->label('Buat proyek')
+            ->icon(Heroicon::OutlinedFolderPlus)
+            ->modalHeading('Buat proyek dari penawaran')
+            ->modalDescription('Proyek dibuat untuk prospek ini dan dihubungkan ke penawaran. Prospek otomatis berstatus Deal.')
+            ->visible(fn (Quotation $record): bool => self::canCreateProject($record))
+            ->schema([
+                TextInput::make('name')->label('Nama acara')->required()->maxLength(255)
+                    ->default(fn (Quotation $record): string => 'Acara '.$record->prospect->name),
+                Select::make('event_type')->label('Jenis acara')->options(EventType::options())->required()->native(false),
+                DatePicker::make('event_date')->label('Tanggal acara')->required()->native(false)->displayFormat('d M Y'),
+                TextInput::make('venue')->label('Lokasi')->maxLength(255),
+            ])
+            ->action(function (Quotation $record, array $data): void {
+                app(CreateProjectFromQuotation::class)->execute($record, $data);
+            });
+    }
+
+    public static function canCreateProject(Quotation $record): bool
+    {
+        return $record->status === QuotationStatus::Approved
+            && $record->project_id === null
+            && (bool) auth()->user()?->can('create', Project::class);
+    }
+
     public static function canCreateInvoice(Quotation $record): bool
     {
         $user = auth()->user();
 
         return $record->status === QuotationStatus::Approved
+            && $record->project_id !== null
             && ! Invoice::query()->where('quotation_id', $record->id)->exists()
             && (bool) $user?->can('create', Invoice::class);
     }

@@ -40,14 +40,6 @@ class Company extends Model
     }
 
     /**
-     * @return HasMany<Customer, $this>
-     */
-    public function customers(): HasMany
-    {
-        return $this->hasMany(Customer::class);
-    }
-
-    /**
      * @return HasMany<Vendor, $this>
      */
     public function vendors(): HasMany

@@ -2,17 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Enums\CustomerType;
 use App\Filament\Auth\Login;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Categories\Pages\EditCategory;
 use App\Filament\Resources\Categories\Pages\ViewCategory;
 use App\Filament\Resources\Categories\RelationManagers\ChildrenRelationManager;
-use App\Filament\Resources\Customers\Pages\CreateCustomer;
-use App\Filament\Resources\Customers\Pages\ViewCustomer;
+use App\Filament\Resources\Prospects\Pages\ViewProspect;
 use App\Models\Category;
 use App\Models\Company;
-use App\Models\Customer;
+use App\Models\Prospect;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Roles;
@@ -79,36 +77,6 @@ class StageOneTest extends TestCase
         $this->actingAs($staff)
             ->get('/admin/users')
             ->assertForbidden();
-
-        $this->actingAs($staff)
-            ->get('/admin/customers')
-            ->assertOk();
-    }
-
-    public function test_super_admin_can_create_a_customer_and_the_change_is_logged(): void
-    {
-        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
-
-        Livewire::actingAs($admin)
-            ->test(CreateCustomer::class)
-            ->fillForm([
-                'name' => 'Klien Uji',
-                'type' => CustomerType::Company->value,
-                'phone' => '08123456789',
-                'email' => 'klien@uji.test',
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $customer = Customer::query()->where('email', 'klien@uji.test')->first();
-
-        $this->assertNotNull($customer);
-        $this->assertSame($admin->company_id, $customer->company_id);
-        $this->assertDatabaseHas('activity_log', [
-            'subject_type' => Customer::class,
-            'subject_id' => $customer->id,
-            'event' => 'created',
-        ]);
     }
 
     public function test_category_with_children_cannot_be_deleted(): void
@@ -160,20 +128,20 @@ class StageOneTest extends TestCase
     public function test_record_activity_relation_manager_follows_the_activity_permission(): void
     {
         $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
-        $customer = Customer::factory()->create(['name' => 'Klien Relasi']);
+        $customer = Prospect::factory()->create(['name' => 'Klien Relasi']);
         $staff = User::factory()->create();
         $staff->assignRole(Roles::STAFF);
 
         $this->actingAs($admin);
-        $this->assertTrue(ActivitiesRelationManager::canViewForRecord($customer, ViewCustomer::class));
+        $this->assertTrue(ActivitiesRelationManager::canViewForRecord($customer, ViewProspect::class));
 
         $this->actingAs($staff);
-        $this->assertFalse(ActivitiesRelationManager::canViewForRecord($customer, ViewCustomer::class));
+        $this->assertFalse(ActivitiesRelationManager::canViewForRecord($customer, ViewProspect::class));
 
         Livewire::actingAs($admin)
             ->test(ActivitiesRelationManager::class, [
                 'ownerRecord' => $customer,
-                'pageClass' => ViewCustomer::class,
+                'pageClass' => ViewProspect::class,
             ])
             ->assertCanSeeTableRecords($customer->activities);
     }
