@@ -113,7 +113,6 @@ class ItemsRelationManager extends RelationManager
             ->modelLabel('harga')
             ->pluralModelLabel('harga')
             ->stackedOnMobile()
-            ->description(fn (): string => 'Total laba kotor '.Money::rupiah($this->getOwnerRecord()->items()->sum('gross_profit')))
             ->columns([
                 ImageColumn::make('image_path')
                     ->label('Gambar')
