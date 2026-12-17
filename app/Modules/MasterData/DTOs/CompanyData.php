@@ -7,6 +7,7 @@ final class CompanyData
     public function __construct(
         public readonly string $name,
         public readonly ?string $legalName,
+        public readonly ?string $ownerName,
         public readonly ?string $email,
         public readonly ?string $phone,
         public readonly ?string $address,
@@ -28,6 +29,7 @@ final class CompanyData
         return new self(
             name: (string) $data['name'],
             legalName: filled($data['legal_name'] ?? null) ? (string) $data['legal_name'] : null,
+            ownerName: filled($data['owner_name'] ?? null) ? (string) $data['owner_name'] : null,
             email: filled($data['email'] ?? null) ? (string) $data['email'] : null,
             phone: filled($data['phone'] ?? null) ? (string) $data['phone'] : null,
             address: filled($data['address'] ?? null) ? (string) $data['address'] : null,
@@ -44,6 +46,7 @@ final class CompanyData
         return [
             'name' => $this->name,
             'legal_name' => $this->legalName,
+            'owner_name' => $this->ownerName,
             'email' => $this->email,
             'phone' => $this->phone,
             'address' => $this->address,

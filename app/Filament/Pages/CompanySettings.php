@@ -81,6 +81,7 @@ class CompanySettings extends Page
                     ->schema([
                         TextInput::make('name')->label('Nama')->required()->maxLength(255),
                         TextInput::make('legal_name')->label('Nama legal')->maxLength(255),
+                        TextInput::make('owner_name')->label('Nama pemilik')->maxLength(255),
                         TextInput::make('email')->label('Email')->email()->maxLength(255),
                         TextInput::make('phone')->label('Telepon')->tel()->maxLength(50),
                         TextInput::make('tax_id')->label('NPWP')->maxLength(50),
