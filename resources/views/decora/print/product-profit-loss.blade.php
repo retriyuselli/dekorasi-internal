@@ -4,72 +4,88 @@
     <meta charset="utf-8">
     <title>Laba rugi {{ $product->code }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #111827; }
-        h1 { font-size: 18px; margin: 0 0 2px 0; }
-        h2 { font-size: 13px; margin: 18px 0 6px 0; }
+        @page { margin: 28px 32px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: #1f2937; line-height: 1.45; }
         .muted { color: #6b7280; }
-        .kop-name { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
-        .kop-rule { border-bottom: 2px solid #111827; margin-bottom: 4px; }
+        .label { font-size: 9px; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { border-bottom: 1px solid #e5e7eb; padding: 6px 5px; text-align: left; vertical-align: top; }
-        th { background: #f3f4f6; font-size: 10px; text-transform: uppercase; color: #374151; }
-        .num { text-align: right; white-space: nowrap; }
-        .total td { font-weight: bold; border-top: 1px solid #111827; }
-        .summary td { padding: 7px 5px; }
-        .profit { color: #065f46; }
-        .loss { color: #991b1b; }
+        .kop td { border: none; padding: 0; vertical-align: middle; }
+        .kop-name { font-size: 15px; font-weight: bold; color: #111827; }
+        .doc-title { font-size: 20px; font-weight: bold; color: #92400e; text-align: right; }
+        .doc-sub { font-size: 10px; color: #6b7280; text-align: right; }
+        .rule { border-bottom: 3px solid #d97706; margin: 10px 0 14px 0; }
+        .meta { background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 6px; }
+        .meta td { border: none; padding: 8px 12px; width: 25%; }
+        .meta .value { font-size: 12px; font-weight: bold; color: #111827; margin-top: 2px; }
+        h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #92400e; margin: 18px 0 6px 0; }
+        .items th { background: #1f2937; color: #ffffff; font-size: 9px; text-transform: uppercase; letter-spacing: .4px; padding: 7px 6px; text-align: left; }
+        .items td { padding: 7px 6px; border-bottom: 1px solid #e7e5e4; vertical-align: top; }
+        .items tr:nth-child(even) td { background: #fafaf9; }
+        .items .total td { font-weight: bold; background: #fef3c7; border-top: 1.5px solid #d97706; border-bottom: none; }
+        .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .summary { margin-top: 4px; }
+        .summary td { padding: 6px 8px; border-bottom: 1px solid #e7e5e4; }
+        .summary .key td { border-bottom: none; }
+        .profit-box { background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 6px; margin-top: 10px; }
+        .profit-box td { border: none; padding: 10px 14px; }
+        .profit-value { font-size: 17px; font-weight: bold; color: #065f46; }
+        .loss-box { background: #fef2f2; border-color: #fca5a5; }
+        .loss-value { color: #991b1b; }
+        .sign { margin-top: 44px; }
+        .sign td { border: none; padding: 0; vertical-align: bottom; }
+        .sign-box { width: 240px; text-align: center; }
+        .sign-line { margin-top: 60px; border-top: 1px solid #1f2937; padding-top: 4px; font-weight: bold; }
+        .footer { margin-top: 26px; font-size: 9px; color: #9ca3af; text-align: right; }
     </style>
 </head>
 <body>
-    <table class="kop" style="margin-bottom: 0;">
+    <table class="kop">
         <tr>
             @if ($logo)
-                <td style="border: none; width: 90px; padding: 0 12px 10px 0;">
-                    <img src="{{ $logo }}" style="max-width: 80px; max-height: 80px;">
+                <td style="width: 70px;">
+                    <img src="{{ $logo }}" style="max-width: 62px; max-height: 62px;">
                 </td>
             @endif
-            <td style="border: none; padding: 0 0 10px 0;">
+            <td>
                 <div class="kop-name">{{ $company?->legal_name ?: $company?->name ?? 'Perusahaan' }}</div>
-                <div class="muted" style="line-height: 1.5;">
+                <div class="muted">
                     {{ $company?->address }}
                     @if ($company?->phone)<br>Telp. {{ $company->phone }}@endif
                     @if ($company?->email) · {{ $company->email }}@endif
                     @if ($company?->tax_id)<br>NPWP: {{ $company->tax_id }}@endif
                 </div>
             </td>
+            <td>
+                <div class="doc-title">LABA RUGI</div>
+                <div class="doc-sub">Laporan laba rugi produk</div>
+            </td>
         </tr>
     </table>
-    <div class="kop-rule"></div>
+    <div class="rule"></div>
 
-    <div style="margin-top: 12px;">
-        <div class="muted">Laporan laba rugi produk</div>
-    </div>
-
-    <table style="margin-top: 14px;">
+    <table class="meta">
         <tr>
-            <td style="border: none; width: 50%;">
-                <div class="muted">Kode</div>
-                <strong>{{ $product->code }}</strong>
+            <td>
+                <div class="label">Kode</div>
+                <div class="value">{{ $product->code }}</div>
             </td>
-            <td style="border: none;">
-                <div class="muted">Nama paket</div>
-                <strong>{{ $product->name }}</strong>
+            <td>
+                <div class="label">Nama paket</div>
+                <div class="value">{{ $product->name }}</div>
             </td>
-        </tr>
-        <tr>
-            <td style="border: none;">
-                <div class="muted">Kategori</div>
-                {{ $product->category?->name ?? '-' }}
+            <td>
+                <div class="label">Kategori</div>
+                <div class="value">{{ $product->category?->name ?? '-' }}</div>
             </td>
-            <td style="border: none;">
-                <div class="muted">Dicetak</div>
-                {{ now()->translatedFormat('d F Y H:i') }}
+            <td>
+                <div class="label">Dicetak</div>
+                <div class="value">{{ now()->translatedFormat('d F Y H:i') }}</div>
             </td>
         </tr>
     </table>
 
     <h2>Rincian komponen</h2>
-    <table>
+    <table class="items">
         <thead>
             <tr>
                 <th>Barang atau jasa</th>
@@ -84,7 +100,7 @@
             @forelse ($rows as $row)
                 <tr>
                     <td>{{ $row['name'] }}</td>
-                    <td>{{ $row['vendor'] }}</td>
+                    <td class="muted">{{ $row['vendor'] }}</td>
                     <td class="num">{{ rtrim(rtrim(number_format($row['quantity'], 2, ',', '.'), '0'), ',') }}</td>
                     <td class="num">Rp {{ number_format($row['cost_unit'], 0, ',', '.') }}</td>
                     <td class="num">Rp {{ number_format($row['cost_total'], 0, ',', '.') }}</td>
@@ -103,24 +119,44 @@
         </tbody>
     </table>
 
-    <h2>Laba rugi</h2>
+    <h2>Ringkasan laba</h2>
     <table class="summary">
         <tr>
-            <td>Total harga jual (harga jual × jumlah)</td>
+            <td>Total harga jual <span class="muted">(harga jual × jumlah)</span></td>
             <td class="num">Rp {{ number_format($componentSell, 0, ',', '.') }}</td>
         </tr>
         <tr>
-            <td>Total modal (harga modal × jumlah)</td>
+            <td>Total modal <span class="muted">(harga modal × jumlah)</span></td>
             <td class="num">Rp {{ number_format($cost, 0, ',', '.') }}</td>
-        </tr>
-        <tr class="total">
-            <td>Laba kotor (total harga jual − total modal)</td>
-            <td class="num {{ $profit >= 0 ? 'profit' : 'loss' }}">Rp {{ number_format($profit, 0, ',', '.') }}</td>
         </tr>
         <tr>
             <td>Margin laba kotor</td>
             <td class="num">{{ $margin === null ? '-' : number_format($margin, 1, ',', '.').'%' }}</td>
         </tr>
     </table>
+
+    <table class="profit-box {{ $profit >= 0 ? '' : 'loss-box' }}">
+        <tr>
+            <td>
+                <div class="label">Laba kotor</div>
+                <div class="muted">Total harga jual − total modal</div>
+            </td>
+            <td class="num">
+                <div class="profit-value {{ $profit >= 0 ? '' : 'loss-value' }}">Rp {{ number_format($profit, 0, ',', '.') }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="sign">
+        <tr>
+            <td></td>
+            <td class="sign-box">
+                <div>Dibuat oleh,</div>
+                <div class="sign-line">{{ auth()->user()?->name ?? '-' }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">Dicetak {{ now()->translatedFormat('d F Y H:i') }} · {{ $product->code }}</div>
 </body>
 </html>
