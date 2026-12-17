@@ -25,6 +25,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -78,7 +79,12 @@ class ProductResource extends Resource
                                 ->label('Kategori')
                                 ->options(fn (): array => Category::query()->orderBy('name')->pluck('name', 'id')->all())
                                 ->searchable()
-                                ->native(false),
+                                ->native(false)
+                                ->createOptionForm([
+                                    TextInput::make('name')->label('Nama kategori')->required()->maxLength(255),
+                                    Toggle::make('is_active')->label('Aktif')->default(true),
+                                ])
+                                ->createOptionUsing(fn (array $data): int => Category::query()->create($data)->getKey()),
                             Textarea::make('description')
                                 ->label('Deskripsi')
                                 ->helperText('Ditampilkan pada penawaran sebagai uraian produk.')
