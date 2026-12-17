@@ -87,7 +87,6 @@ class ProductTest extends TestCase
             ->test(CreateProduct::class)
             ->fillForm([
                 'name' => 'Paket Uji Livewire',
-                'sell_price' => 2500000,
                 'components' => [
                     ['vendor_item_id' => $vendorItem->id, 'quantity' => 2],
                 ],
@@ -97,7 +96,10 @@ class ProductTest extends TestCase
 
         $product = Product::query()->where('name', 'Paket Uji Livewire')->firstOrFail();
 
-        $this->assertSame(2500000.0, (float) $product->sell_price);
+        $this->assertSame(
+            (float) Product::totalsFor([['vendor_item_id' => $vendorItem->id, 'quantity' => 2]], 'sell'),
+            (float) $product->sell_price,
+        );
         $this->assertSame(1, $product->components()->count());
         $this->assertSame(2.0, (float) $product->components()->first()->quantity);
     }

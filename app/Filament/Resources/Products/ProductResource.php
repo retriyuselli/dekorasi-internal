@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Products;
 
-use App\Filament\Forms\MoneyInput;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
@@ -80,11 +79,6 @@ class ProductResource extends Resource
                                 ->options(fn (): array => Category::query()->orderBy('name')->pluck('name', 'id')->all())
                                 ->searchable()
                                 ->native(false),
-                            MoneyInput::make('sell_price')
-                                ->label('Harga jual paket')
-                                ->default(0)
-                                ->required()
-                                ->live(onBlur: true),
                             Textarea::make('description')
                                 ->label('Deskripsi')
                                 ->helperText('Ditampilkan pada penawaran sebagai uraian produk.')

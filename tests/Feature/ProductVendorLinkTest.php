@@ -28,7 +28,7 @@ class ProductVendorLinkTest extends TestCase
         $item = VendorItem::query()->where('name', 'Tenda sarnafil 6×6 m')->firstOrFail();
 
         $component = Livewire::actingAs($user)->test(CreateProduct::class)
-            ->fillForm(['name' => 'Uji tautan vendor', 'sell_price' => 0, 'components' => [
+            ->fillForm(['name' => 'Uji tautan vendor', 'components' => [
                 ['vendor_item_id' => $item->id, 'quantity' => 1],
             ]]);
 

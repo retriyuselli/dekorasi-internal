@@ -14,6 +14,25 @@ class ProductItem extends Model
         'sort_order',
     ];
 
+    protected static function booted(): void
+    {
+        // Harga paket selalu mengikuti total harga jual komponen terbaru.
+        $refresh = function (self $item): void {
+            $product = $item->product()->first();
+
+            $product?->update(['sell_price' => Product::totalsFor(
+                $product->components()->get()->map(fn (self $component): array => [
+                    'vendor_item_id' => $component->vendor_item_id,
+                    'quantity' => $component->quantity,
+                ]),
+                'sell',
+            )]);
+        };
+
+        static::saved($refresh);
+        static::deleted($refresh);
+    }
+
     protected function casts(): array
     {
         return [
