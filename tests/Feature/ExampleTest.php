@@ -6,18 +6,15 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    public function test_the_home_page_links_to_the_admin_panel(): void
+    public function test_the_home_page_is_the_landing_page_and_links_to_about_and_contact(): void
     {
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('DECORA ERP');
-        $response->assertSee('Siapkan acara.');
-        $response->assertSee('Ruang kerja DECORA');
-        $response->assertSee('Masuk ke ERP');
-        $response->assertSee('href="'.url('/admin/login').'"', false);
-        $response->assertSee('Login');
-        $response->assertSee('href="'.route('filament.admin.pages.dashboard').'"', false);
+        $response->assertSee('Kelola dekorasi.');
+        $response->assertSee('href="/admin/login"', false);
+        $response->assertSee('href="/tentang"', false);
+        $response->assertSee('href="/kontak"', false);
         $response->assertDontSee('Aktivitas Terbaru');
     }
 

@@ -5,7 +5,7 @@ use App\Models\Company;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DocumentPrintController;
 
-Route::view('/', 'decora.home')->name('decora.home');
+Route::view('/', 'decora.landing')->name('decora.home');
 Route::view('/proyek', 'decora.portal.projects')->name('decora.portal.projects');
 Route::view('/inventaris', 'decora.portal.inventory')->name('decora.portal.inventory');
 Route::view('/produksi', 'decora.portal.production')->name('decora.portal.production');
