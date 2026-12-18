@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Models\Company;
 use App\Models\Project;
@@ -22,7 +21,7 @@ class ProjectFactory extends Factory
             'company_id' => Company::factory(),
             'name' => 'Acara '.fake()->words(2, true),
             'prospect_id' => Prospect::factory(),
-            'event_type' => fake()->randomElement(EventType::cases()),
+            'event_type' => fake()->randomElement(['pernikahan', 'gathering', 'pameran', 'lainnya']),
             'event_date' => fake()->dateTimeBetween('+1 day', '+3 months'),
             'venue' => fake()->company(),
             'address' => fake()->city(),

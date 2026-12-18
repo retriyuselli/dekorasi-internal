@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Quotations;
 
-use App\Enums\EventType;
 use App\Enums\QuotationStatus;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -10,6 +9,7 @@ use App\Filament\Resources\Quotations\Pages\CreateQuotation;
 use App\Filament\Resources\Quotations\Pages\EditQuotation;
 use App\Filament\Resources\Quotations\Pages\ListQuotations;
 use App\Filament\Resources\Quotations\Pages\ViewQuotation;
+use App\Models\EventType;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Project;
@@ -45,6 +45,8 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class QuotationResource extends Resource
 {
@@ -87,14 +89,6 @@ class QuotationResource extends Resource
                             ->required()
                             ->native(false)
                             ->live(),
-                        Select::make('project_id')
-                            ->label('Proyek')
-                            ->options(fn (Get $get): array => filled($get('prospect_id'))
-                                ? Project::query()->where('prospect_id', $get('prospect_id'))->pluck('name', 'id')->all()
-                                : [])
-                            ->disabled(fn (Get $get): bool => blank($get('prospect_id')))
-                            ->helperText('Kosongkan jika proyek belum dibuat.')
-                            ->native(false),
                         Select::make('status')
                             ->label('Status')
                             ->options(QuotationStatus::options())
@@ -149,7 +143,11 @@ class QuotationResource extends Resource
                             ->defaultItems(1)
                             ->addActionLabel('Tambah baris')
                             ->reorderable(false)
-                            ->columns(['default' => 1, 'sm' => 2, 'xl' => 6])
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => $state['description'] ?? null)
+                            ->collapseAllAction(fn (Action $action): Action => $action->label('Ciutkan semua'))
+                            ->expandAllAction(fn (Action $action): Action => $action->label('Perluas semua'))
+                            ->columns(['default' => 1, 'md' => 6])
                             ->schema([
                                 Select::make('product_id')
                                     ->label('Produk')
@@ -168,23 +166,17 @@ class QuotationResource extends Resource
                                             $set('cost_price', (float) $product->costTotal());
                                         }
                                     })
-                                    ->columnSpan(['default' => 1, 'sm' => 2, 'xl' => 2]),
+                                    ->columnSpanFull(),
                                 TextInput::make('description')
                                     ->label('Uraian')
                                     ->maxLength(255)
-                                    ->columnSpan(['default' => 1, 'sm' => 2, 'xl' => 2]),
+                                    ->columnSpan(['default' => 1, 'md' => 4]),
                                 TextInput::make('quantity')
                                     ->label('Jumlah')
                                     ->numeric()
                                     ->minValue(0.01)
                                     ->default(1)
-                                    ->live(onBlur: true),
-                                TextInput::make('unit_price')
-                                    ->label('Harga jual')
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->default(0)
-                                    ->prefix('Rp')
+                                    ->columnSpan(['default' => 1, 'md' => 2])
                                     ->live(onBlur: true),
                                 TextInput::make('cost_price')
                                     ->label('Harga modal')
@@ -192,7 +184,16 @@ class QuotationResource extends Resource
                                     ->numeric()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->prefix('Rp'),
+                                    ->prefix('Rp')
+                                    ->columnSpan(['default' => 1, 'md' => 3]),
+                                TextInput::make('unit_price')
+                                    ->label('Harga jual')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->default(0)
+                                    ->prefix('Rp')
+                                    ->columnSpan(['default' => 1, 'md' => 3])
+                                    ->live(onBlur: true),
                             ]),
                         Placeholder::make('summary')
                             ->label('Ringkasan')
@@ -205,6 +206,26 @@ class QuotationResource extends Resource
                     ]),
             ])
             ->columns(1);
+    }
+
+    /**
+     * Baris penawaran dalam bentuk yang dipakai repeater, dipakai halaman lihat dan ubah.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function formItems(Quotation $quotation): array
+    {
+        return $quotation->items
+            ->map(fn ($item): array => [
+                'product_id' => $item->product_id,
+                'vendor_item_id' => $item->vendor_item_id,
+                'description' => $item->description,
+                'quantity' => (float) $item->quantity,
+                'unit_price' => (float) $item->unit_price,
+                'cost_price' => (float) $item->cost_price,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -327,7 +348,10 @@ class QuotationResource extends Resource
             ->schema([
                 TextInput::make('name')->label('Nama acara')->required()->maxLength(255)
                     ->default(fn (Quotation $record): string => 'Acara '.$record->prospect->name),
-                Select::make('event_type')->label('Jenis acara')->options(EventType::options())->required()->native(false),
+                Select::make('event_type')->label('Jenis acara')->options(fn (): array => EventType::options())
+                    ->createOptionForm([TextInput::make('name')->label('Nama jenis acara')->required()->maxLength(100)->rule(Rule::unique('event_types', 'name'))])
+                    ->createOptionUsing(fn (array $data): string => EventType::query()->create(['name' => $data['name'], 'slug' => Str::slug($data['name'])])->slug)
+                    ->required()->native(false),
                 DatePicker::make('event_date')->label('Tanggal acara')->required()->native(false)->displayFormat('d M Y'),
                 TextInput::make('venue')->label('Lokasi')->maxLength(255),
             ])

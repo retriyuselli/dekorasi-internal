@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\EventType;
 use App\Enums\InvoiceStatus;
 use App\Enums\ProspectStatus;
 use App\Enums\QuotationStatus;
@@ -59,7 +58,6 @@ class QuotationTest extends TestCase
             ->test(CreateQuotation::class)
             ->fillForm([
                 'prospect_id' => $project->prospect_id,
-                'project_id' => $project->id,
                 'status' => QuotationStatus::Draft->value,
                 'issue_date' => now()->toDateString(),
                 'discount' => 0,
@@ -72,8 +70,8 @@ class QuotationTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $quotation = Quotation::query()->where('project_id', $project->id)->latest('id')->firstOrFail();
-        $this->assertSame($project->prospect_id, $quotation->prospect_id);
+        $quotation = Quotation::query()->where('prospect_id', $project->prospect_id)->latest('id')->firstOrFail();
+        $this->assertNull($quotation->project_id);
 
         $this->assertStringStartsWith('PNW-'.now()->format('Ym').'-', $quotation->number);
         $this->assertSame(2000000.0, (float) $quotation->subtotal);
@@ -226,7 +224,7 @@ class QuotationTest extends TestCase
 
         $project = app(CreateProjectFromQuotation::class)->execute($quotation->fresh(), [
             'name' => 'Pernikahan Ayu & Fajar',
-            'event_type' => EventType::Pernikahan->value,
+            'event_type' => 'pernikahan',
             'event_date' => now()->addMonths(2)->toDateString(),
             'venue' => 'Royal Ambarrukmo',
         ]);

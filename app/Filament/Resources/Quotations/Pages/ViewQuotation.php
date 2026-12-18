@@ -10,6 +10,13 @@ class ViewQuotation extends ViewRecord
 {
     protected static string $resource = QuotationResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['items'] = QuotationResource::formItems($this->record);
+
+        return $data;
+    }
+
     protected function getActions(): array
     {
         return [

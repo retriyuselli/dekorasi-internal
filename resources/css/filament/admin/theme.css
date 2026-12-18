@@ -74,18 +74,6 @@ html:not(.dark) .fi-section-header-icon {
     color: rgb(64 52 36);
 }
 
-/* Baris repeater dibuat seperti kartu */
-.fi-fo-repeater-item {
-    border-radius: 1rem;
-    background: #fbf8f3;
-    border: 1px solid rgb(236 228 214);
-    padding: 0.75rem;
-}
-
-.fi-fo-repeater-item + .fi-fo-repeater-item {
-    margin-top: 0.75rem;
-}
-
 /* Tombol dan tabel */
 .fi-btn {
     border-radius: 0.8rem;
@@ -102,32 +90,34 @@ html:not(.dark) .fi-section-header-icon {
     box-shadow: 0 1px 2px rgb(60 40 10 / 0.04), 0 8px 24px -12px rgb(60 40 10 / 0.12);
 }
 
-/* Ringkasan total: kartu bersorot */
+/* Ringkasan total: warna standar Filament */
 .decora-summary {
-    border-radius: 1rem;
-    background: linear-gradient(160deg, #fff7e6 0%, #fdeccd 100%);
-    border: 1px solid #f3d9a4;
+    border-radius: 0.75rem;
+    background: #fff;
+    border: 1px solid rgb(228 228 231);
     padding: 1rem 1.1rem;
     line-height: 1.9;
+}
+
+.dark .decora-summary {
+    background: rgb(255 255 255 / 0.05);
+    border-color: rgb(255 255 255 / 0.1);
 }
 
 .decora-summary .decora-summary-total {
     margin-top: 0.4rem;
     padding-top: 0.5rem;
-    border-top: 1px dashed #e7bf6b;
+    border-top: 1px dashed rgb(212 212 216);
     font-size: 1.15rem;
-    color: #92400e;
 }
 
 .decora-summary .decora-summary-row {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    color: rgb(90 72 44);
 }
 
 .decora-summary .decora-summary-row strong {
-    color: rgb(40 30 16);
     font-variant-numeric: tabular-nums;
 }
 

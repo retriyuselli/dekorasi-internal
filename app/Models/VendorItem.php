@@ -5,8 +5,11 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\LogsMasterData;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class VendorItem extends Model
 {
@@ -67,5 +70,63 @@ class VendorItem extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    /**
+     * @return HasMany<ProductItem, $this>
+     */
+    public function productItems(): HasMany
+    {
+        return $this->hasMany(ProductItem::class);
+    }
+
+    /**
+     * @return HasMany<QuotationItem, $this>
+     */
+    public function quotationItems(): HasMany
+    {
+        return $this->hasMany(QuotationItem::class);
+    }
+
+    /**
+     * @return HasMany<InvoiceItem, $this>
+     */
+    public function invoiceItems(): HasMany
+    {
+        return $this->hasMany(InvoiceItem::class);
+    }
+
+    /**
+     * Nomor penawaran yang memakai barang ini langsung atau lewat paket produk.
+     *
+     * @return Collection<int, string>
+     */
+    public function quotationNumbers(): Collection
+    {
+        $productIds = $this->productItems()->pluck('product_id');
+
+        return Quotation::query()
+            ->whereHas('items', fn (Builder $query) => $query
+                ->where('vendor_item_id', $this->id)
+                ->orWhereIn('product_id', $productIds))
+            ->orderBy('number')
+            ->pluck('number');
+    }
+
+    /**
+     * Nomor invoice yang memakai barang ini langsung atau lewat paket produk penawarannya.
+     *
+     * @return Collection<int, string>
+     */
+    public function invoiceNumbers(): Collection
+    {
+        $productIds = $this->productItems()->pluck('product_id');
+
+        return Invoice::query()
+            ->where(fn (Builder $query) => $query
+                ->whereHas('items', fn (Builder $items) => $items->where('vendor_item_id', $this->id))
+                ->orWhereHas('quotation.items', fn (Builder $items) => $items->whereIn('product_id', $productIds)))
+            ->orderBy('number')
+            ->pluck('number');
     }
 }

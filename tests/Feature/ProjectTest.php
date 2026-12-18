@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Models\Project;
@@ -63,7 +62,7 @@ class ProjectTest extends TestCase
             ->fillForm([
                 'name' => 'Syukuran Rumah Baru Budi',
                 'prospect_id' => $prospect->id,
-                'event_type' => EventType::Lainnya->value,
+                'event_type' => 'lainnya',
                 'event_date' => now()->addMonth()->toDateString(),
                 'venue' => 'Rumah Bekasi',
                 'status' => ProjectStatus::New->value,

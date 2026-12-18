@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Projects;
 
-use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Projects\Pages\CreateProject;
@@ -10,6 +9,7 @@ use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Projects\Pages\ViewProject;
 use App\Filament\Resources\Projects\RelationManagers\QuotationsRelationManager;
+use App\Models\EventType;
 use App\Models\Project;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -31,6 +31,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ProjectResource extends Resource
 {
@@ -71,6 +73,10 @@ class ProjectResource extends Resource
                         Select::make('event_type')
                             ->label('Jenis acara')
                             ->options(EventType::options())
+                            ->createOptionForm([
+                                TextInput::make('name')->label('Nama jenis acara')->required()->maxLength(100)->rule(Rule::unique('event_types', 'name')),
+                            ])
+                            ->createOptionUsing(fn (array $data): string => EventType::query()->create(['name' => $data['name'], 'slug' => Str::slug($data['name'])])->slug)
                             ->required()
                             ->native(false),
                         DatePicker::make('event_date')
@@ -122,7 +128,7 @@ class ProjectResource extends Resource
                 TextColumn::make('event_type')
                     ->label('Jenis')
                     ->badge()
-                    ->formatStateUsing(fn (EventType $state): string => $state->label()),
+                    ->formatStateUsing(fn (?string $state): string => EventType::label($state)),
                 TextColumn::make('venue')->label('Lokasi')->wrap()->toggleable(),
                 TextColumn::make('projectManager.name')->label('Penanggung jawab')->placeholder('—')->toggleable(),
                 TextColumn::make('status')
@@ -134,7 +140,7 @@ class ProjectResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')->label('Status')->options(ProjectStatus::options()),
-                SelectFilter::make('event_type')->label('Jenis acara')->options(EventType::options()),
+                SelectFilter::make('event_type')->label('Jenis acara')->options(fn (): array => EventType::options()),
                 TrashedFilter::make(),
             ])
             ->recordActions([

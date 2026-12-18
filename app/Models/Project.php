@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Enums\ProspectStatus;
 use App\Models\Concerns\BelongsToCompany;
@@ -53,7 +52,6 @@ class Project extends Model
     protected function casts(): array
     {
         return [
-            'event_type' => EventType::class,
             'event_date' => 'date',
             'status' => ProjectStatus::class,
         ];

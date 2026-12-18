@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\EventType;
 use App\Enums\ProjectStatus;
 use App\Enums\ProspectStatus;
 use App\Enums\ProspectType;
@@ -180,10 +179,10 @@ class DecorationDemoSeeder extends Seeder
     private function seedProjects(Company $company): void
     {
         $projects = [
-            ['name' => 'Resepsi Rina & Andika', 'prospect' => 'Rina & Andika', 'event_type' => EventType::Pernikahan, 'days' => 10, 'venue' => 'Ballroom Kemang Garden', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Konsep garden party, dekor pelaminan dan meja tamu.'],
-            ['name' => 'Gathering Tahunan Sinar Acara', 'prospect' => 'PT Sinar Acara Indonesia', 'event_type' => EventType::Gathering, 'days' => 21, 'venue' => 'Hotel SCBD, Jakarta', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::New, 'notes' => 'Menunggu persetujuan anggaran dari HRD.'],
-            ['name' => 'Booth Pariwisata Bandung', 'prospect' => 'Dinas Pariwisata Kota Bandung', 'event_type' => EventType::Pameran, 'days' => 35, 'venue' => 'Gedung Merdeka, Bandung', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Booth 3x4 m dengan signage.'],
-            ['name' => 'Dekor Ballroom Grand Melati', 'prospect' => 'Hotel Grand Melati', 'event_type' => EventType::Pernikahan, 'days' => -7, 'venue' => 'Ballroom Grand Melati, Surabaya', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::Done, 'notes' => 'Paket wedding ballroom, sudah selesai.'],
+            ['name' => 'Resepsi Rina & Andika', 'prospect' => 'Rina & Andika', 'event_type' => 'pernikahan', 'days' => 10, 'venue' => 'Ballroom Kemang Garden', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Konsep garden party, dekor pelaminan dan meja tamu.'],
+            ['name' => 'Gathering Tahunan Sinar Acara', 'prospect' => 'PT Sinar Acara Indonesia', 'event_type' => 'gathering', 'days' => 21, 'venue' => 'Hotel SCBD, Jakarta', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::New, 'notes' => 'Menunggu persetujuan anggaran dari HRD.'],
+            ['name' => 'Booth Pariwisata Bandung', 'prospect' => 'Dinas Pariwisata Kota Bandung', 'event_type' => 'pameran', 'days' => 35, 'venue' => 'Gedung Merdeka, Bandung', 'pm' => 'pm.reza@dekorasi.local', 'status' => ProjectStatus::Confirmed, 'notes' => 'Booth 3x4 m dengan signage.'],
+            ['name' => 'Dekor Ballroom Grand Melati', 'prospect' => 'Hotel Grand Melati', 'event_type' => 'pernikahan', 'days' => -7, 'venue' => 'Ballroom Grand Melati, Surabaya', 'pm' => 'pm.nadia@dekorasi.local', 'status' => ProjectStatus::Done, 'notes' => 'Paket wedding ballroom, sudah selesai.'],
         ];
 
         foreach ($projects as $row) {

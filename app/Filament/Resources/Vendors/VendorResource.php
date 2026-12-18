@@ -24,6 +24,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -33,6 +34,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
 class VendorResource extends Resource
@@ -128,13 +130,23 @@ class VendorResource extends Resource
                 ActionGroup::make([
                     ViewAction::make(),
                     EditAction::make(),
-                    DeleteAction::make(),
+                    DeleteAction::make()->before(function (Vendor $record, DeleteAction $action): void {
+                        if ($record->isUsedByProducts()) {
+                            Notification::make()->title('Vendor sudah dipakai produk.')->danger()->send();
+                            $action->halt();
+                        }
+                    }),
                     RestoreAction::make(),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->before(function (Collection $records, DeleteBulkAction $action): void {
+                        if ($records->contains(fn (Vendor $vendor): bool => $vendor->isUsedByProducts())) {
+                            Notification::make()->title('Ada vendor yang sudah dipakai produk.')->danger()->send();
+                            $action->halt();
+                        }
+                    }),
                     RestoreBulkAction::make(),
                 ]),
             ]);
