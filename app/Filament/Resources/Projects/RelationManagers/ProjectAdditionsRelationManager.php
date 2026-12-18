@@ -70,11 +70,11 @@ class ProjectAdditionsRelationManager extends RelationManager
                     ->default(1)
                     ->required(),
                 MoneyInput::make('cost_price')
-                    ->label('Harga modal')
+                    ->label('Harga modal satuan')
                     ->default(0)
                     ->required(),
                 MoneyInput::make('sell_price')
-                    ->label('Harga jual')
+                    ->label('Harga jual satuan')
                     ->default(0)
                     ->required(),
                 Textarea::make('notes')
@@ -94,8 +94,16 @@ class ProjectAdditionsRelationManager extends RelationManager
                 TextColumn::make('description')->label('Uraian')->searchable()->wrap(),
                 TextColumn::make('vendorItem.vendor.name')->label('Vendor')->placeholder('—')->wrap(),
                 TextColumn::make('quantity')->label('Jumlah')->formatStateUsing(fn ($state): string => rtrim(rtrim(number_format((float) $state, 2, ',', '.'), '0'), ',')),
-                TextColumn::make('cost_price')->label('Harga modal')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
-                TextColumn::make('sell_price')->label('Harga jual')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
+                TextColumn::make('cost_price')->label('Modal satuan')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
+                TextColumn::make('sell_price')->label('Jual satuan')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
+                TextColumn::make('total_cost')
+                    ->label('Total modal')
+                    ->state(fn (ProjectAddition $record): float => (float) $record->cost_price * (float) $record->quantity)
+                    ->formatStateUsing(fn ($state): string => Money::rupiah($state)),
+                TextColumn::make('total_sell')
+                    ->label('Total jual')
+                    ->state(fn (ProjectAddition $record): float => (float) $record->sell_price * (float) $record->quantity)
+                    ->formatStateUsing(fn ($state): string => Money::rupiah($state)),
                 TextColumn::make('gross_profit')
                     ->label('Laba kotor')
                     ->state(fn (ProjectAddition $record): float => $record->grossProfit())

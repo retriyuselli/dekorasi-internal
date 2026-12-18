@@ -7,8 +7,10 @@ use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
+use App\Filament\Resources\Projects\Pages\ProjectProfitLoss;
 use App\Filament\Resources\Projects\Pages\ViewProject;
 use App\Filament\Resources\Projects\RelationManagers\ProjectAdditionsRelationManager;
+use App\Filament\Resources\Projects\RelationManagers\ProjectPaymentsRelationManager;
 use App\Filament\Resources\Projects\RelationManagers\ProjectReductionsRelationManager;
 use App\Filament\Resources\Projects\RelationManagers\QuotationsRelationManager;
 use App\Models\EventType;
@@ -167,6 +169,7 @@ class ProjectResource extends Resource
             QuotationsRelationManager::class,
             ProjectAdditionsRelationManager::class,
             ProjectReductionsRelationManager::class,
+            ProjectPaymentsRelationManager::class,
             ActivitiesRelationManager::class,
         ];
     }
@@ -178,6 +181,7 @@ class ProjectResource extends Resource
             'create' => CreateProject::route('/create'),
             'view' => ViewProject::route('/{record}'),
             'edit' => EditProject::route('/{record}/edit'),
+            'laba-rugi' => ProjectProfitLoss::route('/{record}/laba-rugi'),
         ];
     }
 }

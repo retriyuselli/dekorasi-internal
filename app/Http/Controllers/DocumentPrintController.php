@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\ProductItem;
+use App\Models\Project;
 use App\Models\Quotation;
 use App\Support\Money;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -84,6 +85,23 @@ class DocumentPrintController extends Controller
         ])->setPaper('a4');
 
         return $pdf->stream('laba-rugi-'.$product->code.'.pdf');
+    }
+
+    /**
+     * Laporan laba rugi satu proyek dalam bentuk PDF (ditampilkan langsung di browser).
+     */
+    public function projectProfitLoss(Request $request, Project $project): Response
+    {
+        abort_unless($request->user()?->can('view', $project), 403);
+
+        $company = Company::query()->first();
+
+        return Pdf::loadView('decora.print.project-profit-loss', [
+            'project' => $project->load('prospect'),
+            'pl' => $project->profitLoss(),
+            'company' => $company,
+            'logo' => self::logoDataUri($company?->logo_path),
+        ])->setPaper('a4')->stream('laba-rugi-'.$project->code.'.pdf');
     }
 
     /**

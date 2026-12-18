@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\DecoraHomeController;
+use App\Http\Controllers\DocumentPrintController;
 use App\Models\Company;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\DocumentPrintController;
 
 Route::view('/', 'decora.landing')->name('decora.home');
 Route::view('/proyek', 'decora.portal.projects')->name('decora.portal.projects');
@@ -33,4 +33,6 @@ Route::middleware('auth')->group(function () {
         ->name('decora.print.invoice');
     Route::get('/cetak/produk/{product}/laba-rugi', [DocumentPrintController::class, 'productProfitLoss'])
         ->name('decora.print.product.profit-loss');
+    Route::get('/cetak/proyek/{project}/laba-rugi', [DocumentPrintController::class, 'projectProfitLoss'])
+        ->name('decora.print.project.profit-loss');
 });

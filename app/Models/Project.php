@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProjectStatus;
 use App\Enums\ProspectStatus;
+use App\Enums\QuotationStatus;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\LogsMasterData;
 use Database\Factories\ProjectFactory;
@@ -113,5 +114,47 @@ class Project extends Model
     public function reductions(): HasMany
     {
         return $this->hasMany(ProjectReduction::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<ProjectPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(ProjectPayment::class)->orderBy('paid_on')->orderBy('id');
+    }
+
+    /**
+     * Laba rugi internal proyek: hanya penawaran yang disetujui, ditambah penambahan, dikurangi pengurangan.
+     *
+     * @return array<string, float>
+     */
+    public function profitLoss(): array
+    {
+        $approved = $this->quotations()->where('status', QuotationStatus::Approved->value)->with('items')->get();
+        $additions = $this->additions()->get();
+
+        $revenueQuotation = (float) $approved->sum('total');
+        $costQuotation = (float) $approved->sum(fn (Quotation $quotation): float => $quotation->items->sum(fn ($item): float => (float) $item->cost_price * (float) $item->quantity));
+        $revenueAdditions = (float) $additions->sum(fn (ProjectAddition $addition): float => (float) $addition->sell_price * (float) $addition->quantity);
+        $costAdditions = (float) $additions->sum(fn (ProjectAddition $addition): float => (float) $addition->cost_price * (float) $addition->quantity);
+        $reductions = (float) $this->reductions()->sum('amount');
+        $paid = (float) $this->payments()->sum('amount');
+
+        $revenue = $revenueQuotation + $revenueAdditions - $reductions;
+        $cost = $costQuotation + $costAdditions;
+
+        return [
+            'revenue_quotation' => $revenueQuotation,
+            'revenue_additions' => $revenueAdditions,
+            'reductions' => $reductions,
+            'revenue' => $revenue,
+            'cost_quotation' => $costQuotation,
+            'cost_additions' => $costAdditions,
+            'cost' => $cost,
+            'gross_profit' => $revenue - $cost,
+            'paid' => $paid,
+            'outstanding' => $revenue - $paid,
+        ];
     }
 }

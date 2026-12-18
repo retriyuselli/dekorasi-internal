@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\Projects\Pages;
 
 use App\Filament\Resources\Projects\ProjectResource;
+use App\Models\Project;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Icons\Heroicon;
 
 class ViewProject extends ViewRecord
 {
@@ -13,6 +16,10 @@ class ViewProject extends ViewRecord
     protected function getActions(): array
     {
         return [
+            Action::make('laba_rugi')
+                ->label('Laba rugi')
+                ->icon(Heroicon::OutlinedChartBar)
+                ->url(fn (Project $record): string => ProjectResource::getUrl('laba-rugi', ['record' => $record])),
             EditAction::make(),
         ];
     }
