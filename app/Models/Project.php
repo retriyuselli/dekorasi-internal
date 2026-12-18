@@ -98,4 +98,20 @@ class Project extends Model
     {
         return $this->belongsTo(User::class, 'project_manager_id');
     }
+
+    /**
+     * @return HasMany<ProjectAddition, $this>
+     */
+    public function additions(): HasMany
+    {
+        return $this->hasMany(ProjectAddition::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<ProjectReduction, $this>
+     */
+    public function reductions(): HasMany
+    {
+        return $this->hasMany(ProjectReduction::class)->orderBy('id');
+    }
 }

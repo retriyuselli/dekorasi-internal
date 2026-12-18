@@ -33,7 +33,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
@@ -113,14 +112,12 @@ class VendorResource extends Resource
     {
         return $table
             ->stackedOnMobile()
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withSum('items as gross_profit_total', 'gross_profit'))
             ->columns([
                 TextColumn::make('name')->label('Nama (Perusahaan / Perorangan)')->searchable()->wrap(),
                 TextColumn::make('category')->label('Kategori')->badge()->formatStateUsing(fn (VendorCategory $state): string => $state->label()),
                 TextColumn::make('contact_person')->label('Narahubung')->searchable()->wrap()->toggleable(),
                 TextColumn::make('phone')->label('Telepon')->searchable()->toggleable(),
                 TextColumn::make('email')->label('Email')->searchable()->wrap()->toggleable(),
-                TextColumn::make('gross_profit_total')->label('Laba kotor')->formatStateUsing(fn ($state): string => Money::rupiah($state)),
             ])
             ->filters([
                 SelectFilter::make('category')->label('Kategori')->options(VendorCategory::options()),

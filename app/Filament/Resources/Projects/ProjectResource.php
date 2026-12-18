@@ -8,6 +8,8 @@ use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Projects\Pages\ViewProject;
+use App\Filament\Resources\Projects\RelationManagers\ProjectAdditionsRelationManager;
+use App\Filament\Resources\Projects\RelationManagers\ProjectReductionsRelationManager;
 use App\Filament\Resources\Projects\RelationManagers\QuotationsRelationManager;
 use App\Models\EventType;
 use App\Models\Project;
@@ -163,6 +165,8 @@ class ProjectResource extends Resource
     {
         return [
             QuotationsRelationManager::class,
+            ProjectAdditionsRelationManager::class,
+            ProjectReductionsRelationManager::class,
             ActivitiesRelationManager::class,
         ];
     }
