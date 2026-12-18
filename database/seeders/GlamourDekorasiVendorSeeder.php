@@ -42,6 +42,10 @@ class GlamourDekorasiVendorSeeder extends Seeder
             ['Transportasi dan logistik', 3000000, 5000000],
             ['Desain dan konsep dekorasi', 2000000, 4000000],
             ['Biaya tidak terduga', 2000000, 4000000],
+            ['Biaya produksi / revisi', 3000000, 5000000],
+            ['Operasional bongkar pasang', 2500000, 4000000],
+            ['Gaji team', 4000000, 6000000],
+            ['Transport / akomodasi', 2000000, 3000000],
         ];
 
         foreach ($items as [$name, $cost, $sell]) {
