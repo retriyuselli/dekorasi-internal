@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Quotations;
 
 use App\Enums\QuotationStatus;
+use App\Filament\Forms\MoneyInput;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Quotations\Pages\CreateQuotation;
@@ -68,9 +69,13 @@ class QuotationResource extends Resource
 
     public static function canEdit(Model $record): bool
     {
-        return $record instanceof Quotation
-            && $record->status->isEditable()
-            && parent::canEdit($record);
+        if (! $record instanceof Quotation || ! parent::canEdit($record)) {
+            return false;
+        }
+
+        // Penawaran yang sudah disetujui hanya bisa diubah Super Admin.
+        return $record->status->isEditable()
+            || (bool) auth()->user()?->hasRole('Super Admin');
     }
 
     public static function form(Schema $schema): Schema
@@ -106,12 +111,9 @@ class QuotationResource extends Resource
                             ->label('Berlaku sampai')
                             ->native(false)
                             ->displayFormat('d M Y'),
-                        TextInput::make('discount')
+                        MoneyInput::make('discount')
                             ->label('Diskon')
-                            ->numeric()
-                            ->minValue(0)
                             ->default(0)
-                            ->prefix('Rp')
                             ->live(onBlur: true),
                         TextInput::make('tax_percent')
                             ->label('PPN')
@@ -178,20 +180,14 @@ class QuotationResource extends Resource
                                     ->default(1)
                                     ->columnSpan(['default' => 1, 'md' => 2])
                                     ->live(onBlur: true),
-                                TextInput::make('cost_price')
+                                MoneyInput::make('cost_price')
                                     ->label('Harga modal')
                                     ->helperText('Internal')
-                                    ->numeric()
-                                    ->minValue(0)
                                     ->default(0)
-                                    ->prefix('Rp')
                                     ->columnSpan(['default' => 1, 'md' => 3]),
-                                TextInput::make('unit_price')
+                                MoneyInput::make('unit_price')
                                     ->label('Harga jual')
-                                    ->numeric()
-                                    ->minValue(0)
                                     ->default(0)
-                                    ->prefix('Rp')
                                     ->columnSpan(['default' => 1, 'md' => 3])
                                     ->live(onBlur: true),
                             ]),

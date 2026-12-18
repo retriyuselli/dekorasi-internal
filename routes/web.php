@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DecoraHomeController;
+use App\Models\Company;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DocumentPrintController;
 
@@ -9,6 +10,10 @@ Route::view('/proyek', 'decora.portal.projects')->name('decora.portal.projects')
 Route::view('/inventaris', 'decora.portal.inventory')->name('decora.portal.inventory');
 Route::view('/produksi', 'decora.portal.production')->name('decora.portal.production');
 Route::view('/alur-kerja', 'decora.portal.workflow')->name('decora.portal.workflow');
+Route::get('/tentang', fn () => view('decora.portal.about', ['company' => Company::query()->first()]))
+    ->name('decora.portal.about');
+Route::get('/kontak', fn () => view('decora.portal.contact', ['company' => Company::query()->first()]))
+    ->name('decora.portal.contact');
 
 Route::get('/dashboard', [DecoraHomeController::class, 'dashboard'])
     ->middleware('auth')

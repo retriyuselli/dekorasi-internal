@@ -118,6 +118,14 @@ class QuotationTest extends TestCase
         $this->actingAs($sales)->get('/admin/quotations/'.$approved->id.'/edit')->assertForbidden();
     }
 
+    public function test_super_admin_can_edit_approved_quotation(): void
+    {
+        $admin = User::query()->whereHas('roles', fn ($q) => $q->where('name', 'Super Admin'))->firstOrFail();
+        $approved = Quotation::query()->where('status', QuotationStatus::Approved)->firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/quotations/'.$approved->id.'/edit')->assertOk();
+    }
+
     public function test_print_is_limited_to_roles_that_can_view_the_quotation(): void
     {
         $sent = Quotation::query()->where('status', QuotationStatus::Sent)->firstOrFail();

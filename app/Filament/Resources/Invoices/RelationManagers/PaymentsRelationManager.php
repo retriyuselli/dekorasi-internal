@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices\RelationManagers;
 
 use App\Enums\PaymentMethod;
+use App\Filament\Forms\MoneyInput;
 use App\Models\Payment;
 use App\Modules\Finance\Actions\RecordPayment;
 use App\Support\Money;
@@ -31,12 +32,9 @@ class PaymentsRelationManager extends RelationManager
     {
         return $schema
             ->components([
-                TextInput::make('amount')
+                MoneyInput::make('amount')
                     ->label('Jumlah dibayar')
                     ->helperText(fn (): string => 'Sisa tagihan: '.Money::rupiah($this->getOwnerRecord()->balance()))
-                    ->numeric()
-                    ->minValue(1)
-                    ->prefix('Rp')
                     ->default(fn (): float => $this->getOwnerRecord()->balance())
                     ->required(),
                 DatePicker::make('paid_on')

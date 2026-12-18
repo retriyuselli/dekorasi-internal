@@ -722,3 +722,72 @@ body {
     .hero-actions .entry-link,
     .hero-actions .ghost-link { width: 100%; }
 }
+
+/* Halaman informasi: Tentang dan Kontak */
+.info-hero {
+    margin-block: clamp(1.5rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
+    padding: clamp(2rem, 5vw, 3.5rem);
+    border-radius: 1.4rem;
+    background: var(--ink);
+    color: #e8eef6;
+}
+
+.info-hero .kicker {
+    margin: 0 0 0.8rem;
+    color: var(--mint);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.info-hero h1 {
+    color: #fff;
+    font-size: clamp(2rem, 4.6vw, 3.4rem);
+    line-height: 1.05;
+}
+
+.info-hero p {
+    max-width: 42rem;
+    margin: 0.9rem 0 0;
+    color: #c4d1df;
+    line-height: 1.6;
+}
+
+.info-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.info-card {
+    margin: 0;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid #d5e1ec;
+    border-radius: 1rem;
+    background: #fff;
+}
+
+.info-card.wide {
+    grid-column: 1 / -1;
+}
+
+.info-card dt {
+    color: #5b6f83;
+    font-size: 0.85rem;
+}
+
+.info-card dd {
+    margin: 0.35rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.info-card a {
+    color: inherit;
+    text-decoration-thickness: 1px;
+}
+
+.info-card a:hover {
+    color: #0b6b4f;
+}

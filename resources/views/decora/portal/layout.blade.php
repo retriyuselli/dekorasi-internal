@@ -56,6 +56,11 @@
                     <a href="{{ route($name) }}">{{ $label }}</a>
                 @endforeach
             </nav>
+            <nav class="footer-nav" aria-label="Perusahaan">
+                <p>Perusahaan</p>
+                <a href="{{ route('decora.portal.about') }}">Tentang</a>
+                <a href="{{ route('decora.portal.contact') }}">Kontak</a>
+            </nav>
             <nav class="footer-nav" aria-label="Akun">
                 <p>Akun</p>
                 <a href="{{ url('/admin/login') }}">Login</a>
