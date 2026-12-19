@@ -154,4 +154,35 @@ class ProjectTest extends TestCase
 
         $this->assertDatabaseHas('projects', ['id' => $project->id]);
     }
+
+    public function test_project_revenue_excludes_ppn_and_applies_discount(): void
+    {
+        $project = Project::factory()->create();
+        $quotation = Quotation::query()->create([
+            'prospect_id' => $project->prospect_id,
+            'project_id' => $project->id,
+            'status' => QuotationStatus::Approved,
+            'issue_date' => now()->toDateString(),
+            'discount' => 100000,
+            'tax_percent' => 11,
+            'subtotal' => 1000000,
+            'tax_amount' => 99000,
+            'total' => 999000,
+        ]);
+        $quotation->items()->create([
+            'description' => 'Paket',
+            'quantity' => 1,
+            'unit_price' => 1000000,
+            'cost_price' => 600000,
+            'line_total' => 1000000,
+            'sort_order' => 1,
+        ]);
+
+        $pl = $project->fresh()->profitLoss();
+
+        $this->assertSame(900000.0, $pl['revenue_quotation']);
+        $this->assertSame(900000.0, $pl['revenue']);
+        $this->assertSame(300000.0, $pl['gross_profit']);
+        $this->assertSame(300000.0, $quotation->fresh()->grossProfit());
+    }
 }

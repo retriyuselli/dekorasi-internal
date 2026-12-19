@@ -89,10 +89,20 @@ class Quotation extends Model
     }
 
     /**
-     * Laba kotor internal: (harga satuan - harga modal) x jumlah, dijumlahkan.
+     * Pendapatan penawaran tanpa PPN: subtotal dikurangi diskon. PPN bukan milik perusahaan.
+     */
+    public function revenueExcludingTax(): float
+    {
+        return round((float) $this->subtotal - (float) $this->discount, 2);
+    }
+
+    /**
+     * Laba kotor internal: pendapatan tanpa PPN dikurangi harga modal.
      */
     public function grossProfit(): float
     {
-        return (float) $this->items->sum(fn (QuotationItem $item): float => (((float) $item->unit_price) - ((float) $item->cost_price)) * ((float) $item->quantity));
+        $cost = (float) $this->items->sum(fn (QuotationItem $item): float => ((float) $item->cost_price) * ((float) $item->quantity));
+
+        return round($this->revenueExcludingTax() - $cost, 2);
     }
 }

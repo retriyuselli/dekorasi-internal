@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     @php
         $rows = [
-            ['Penawaran disetujui', $pl['revenue_quotation'], 'Total penawaran yang sudah disetujui.'],
+            ['Penawaran disetujui', $pl['revenue_quotation'], 'Nilai penawaran disetujui, sebelum PPN dan setelah diskon.'],
             ['Penambahan (harga jual)', $pl['revenue_additions'], 'Barang atau jasa tambahan dari vendor.'],
             ['Pengurangan', -$pl['reductions'], 'Potongan yang dicatat manual.'],
         ];

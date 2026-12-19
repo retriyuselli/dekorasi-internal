@@ -125,7 +125,7 @@ class Project extends Model
     }
 
     /**
-     * Laba rugi internal proyek: hanya penawaran yang disetujui, ditambah penambahan, dikurangi pengurangan.
+     * Laba rugi internal proyek: penawaran disetujui tanpa PPN, ditambah penambahan, dikurangi pengurangan.
      *
      * @return array<string, float>
      */
@@ -134,7 +134,7 @@ class Project extends Model
         $approved = $this->quotations()->where('status', QuotationStatus::Approved->value)->with('items')->get();
         $additions = $this->additions()->get();
 
-        $revenueQuotation = (float) $approved->sum('total');
+        $revenueQuotation = (float) $approved->sum(fn (Quotation $quotation): float => $quotation->revenueExcludingTax());
         $costQuotation = (float) $approved->sum(fn (Quotation $quotation): float => $quotation->items->sum(fn ($item): float => (float) $item->cost_price * (float) $item->quantity));
         $revenueAdditions = (float) $additions->sum(fn (ProjectAddition $addition): float => (float) $addition->sell_price * (float) $addition->quantity);
         $costAdditions = (float) $additions->sum(fn (ProjectAddition $addition): float => (float) $addition->cost_price * (float) $addition->quantity);
