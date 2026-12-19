@@ -21,6 +21,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
@@ -365,6 +366,21 @@ class ProductResource extends Resource
 
                             if ($lines->isNotEmpty()) {
                                 Notification::make()->warning()->title('Sebagian produk tidak bisa dihapus')
+                                    ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
+                            }
+                        })
+                        ->authorizeIndividualRecords(fn (Model $record): bool => ! $record instanceof Product || self::deleteBlockedReason($record) === null),
+                    ForceDeleteBulkAction::make()
+                        ->visible(fn ($livewire): bool => ($livewire->getTableFilterState('trashed')['value'] ?? null) === '0')
+                        ->accessSelectedRecords()
+                        ->before(function (ForceDeleteBulkAction $action): void {
+                            $lines = $action->getSelectedRecords()
+                                ->filter(fn (Product $product): bool => self::deleteBlockedReason($product) !== null)
+                                ->map(fn (Product $product): string => e($product->name).': '.e(self::deleteBlockedReason($product)))
+                                ->values();
+
+                            if ($lines->isNotEmpty()) {
+                                Notification::make()->warning()->title('Sebagian produk tidak bisa dihapus permanen')
                                     ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
                             }
                         })

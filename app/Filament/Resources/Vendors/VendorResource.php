@@ -18,6 +18,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
@@ -147,6 +148,21 @@ class VendorResource extends Resource
 
                             if ($lines->isNotEmpty()) {
                                 Notification::make()->warning()->title('Sebagian vendor tidak bisa dihapus')
+                                    ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
+                            }
+                        })
+                        ->authorizeIndividualRecords(fn (Model $record): bool => ! $record instanceof Vendor || self::deleteBlockedReason($record) === null),
+                    ForceDeleteBulkAction::make()
+                        ->visible(fn ($livewire): bool => ($livewire->getTableFilterState('trashed')['value'] ?? null) === '0')
+                        ->accessSelectedRecords()
+                        ->before(function (ForceDeleteBulkAction $action): void {
+                            $lines = $action->getSelectedRecords()
+                                ->filter(fn (Vendor $vendor): bool => self::deleteBlockedReason($vendor) !== null)
+                                ->map(fn (Vendor $vendor): string => e($vendor->name).': '.e(self::deleteBlockedReason($vendor)))
+                                ->values();
+
+                            if ($lines->isNotEmpty()) {
+                                Notification::make()->warning()->title('Sebagian vendor tidak bisa dihapus permanen')
                                     ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
                             }
                         })

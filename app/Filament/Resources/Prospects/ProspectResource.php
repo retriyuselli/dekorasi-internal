@@ -11,18 +11,22 @@ use App\Filament\Resources\Prospects\Pages\ListProspects;
 use App\Filament\Resources\Prospects\Pages\ViewProspect;
 use App\Filament\Resources\Prospects\RelationManagers\ProjectsRelationManager;
 use App\Filament\Resources\Prospects\RelationManagers\QuotationsRelationManager;
+use App\Models\Project;
 use App\Models\Prospect;
+use App\Models\Quotation;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -32,6 +36,8 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 
 class ProspectResource extends Resource
 {
@@ -135,9 +141,36 @@ class ProspectResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
+                    ForceDeleteBulkAction::make()
+                        ->visible(fn ($livewire): bool => ($livewire->getTableFilterState('trashed')['value'] ?? null) === '0')
+                        ->accessSelectedRecords()
+                        ->before(function (ForceDeleteBulkAction $action): void {
+                            $lines = $action->getSelectedRecords()
+                                ->filter(fn (Prospect $prospect): bool => self::forceDeleteBlockedReason($prospect) !== null)
+                                ->map(fn (Prospect $prospect): string => e($prospect->name).': '.e(self::forceDeleteBlockedReason($prospect)))
+                                ->values();
+
+                            if ($lines->isNotEmpty()) {
+                                Notification::make()->warning()->title('Sebagian prospek tidak bisa dihapus permanen')
+                                    ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
+                            }
+                        })
+                        ->authorizeIndividualRecords(fn (Model $record): bool => ! $record instanceof Prospect || self::forceDeleteBlockedReason($record) === null),
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Alasan prospek tidak bisa dihapus permanen; null berarti boleh.
+     * Penawaran dan proyek menahan prospek (restrictOnDelete), termasuk yang sudah dihapus lunak.
+     */
+    public static function forceDeleteBlockedReason(Prospect $prospect): ?string
+    {
+        $linked = Quotation::withTrashed()->where('prospect_id', $prospect->id)->exists()
+            || Project::withTrashed()->where('prospect_id', $prospect->id)->exists();
+
+        return $linked ? 'Tidak bisa dihapus permanen: prospek masih punya penawaran atau proyek.' : null;
     }
 
     public static function getRelations(): array

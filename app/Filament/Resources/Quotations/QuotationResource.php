@@ -26,6 +26,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
@@ -380,6 +381,21 @@ class QuotationResource extends Resource
 
                             if ($lines->isNotEmpty()) {
                                 Notification::make()->warning()->title('Sebagian penawaran tidak bisa dihapus')
+                                    ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
+                            }
+                        })
+                        ->authorizeIndividualRecords(fn (Model $record): bool => ! $record instanceof Quotation || self::deleteBlockedReason($record) === null),
+                    ForceDeleteBulkAction::make()
+                        ->visible(fn ($livewire): bool => ($livewire->getTableFilterState('trashed')['value'] ?? null) === '0')
+                        ->accessSelectedRecords()
+                        ->before(function (ForceDeleteBulkAction $action): void {
+                            $lines = $action->getSelectedRecords()
+                                ->filter(fn (Quotation $quotation): bool => self::deleteBlockedReason($quotation) !== null)
+                                ->map(fn (Quotation $quotation): string => e($quotation->number).': '.e(self::deleteBlockedReason($quotation)))
+                                ->values();
+
+                            if ($lines->isNotEmpty()) {
+                                Notification::make()->warning()->title('Sebagian penawaran tidak bisa dihapus permanen')
                                     ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
                             }
                         })
