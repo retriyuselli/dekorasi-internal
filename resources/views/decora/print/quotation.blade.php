@@ -53,11 +53,16 @@
                     <td>
                         {{ $item->description }}
                         @if ($item->product && $item->product->components->isNotEmpty())
-                            <ul class="components">
-                                @foreach ($item->product->components as $component)
-                                    <li>{{ $component->vendorItem?->name }}@if ($component->vendorItem?->vendor) — {{ $component->vendorItem->vendor->name }}@endif · {{ \App\Support\Money::quantity($component->quantity) }}</li>
-                                @endforeach
-                            </ul>
+                            @foreach ($item->product->components->groupBy(fn ($c) => $c->vendorItem?->vendor?->name ?? '—') as $vendorName => $parts)
+                                <div class="vendor-group">
+                                    <strong>{{ $vendorName }}</strong>
+                                    <ol class="components">
+                                        @foreach ($parts as $component)
+                                            <li>{{ $component->vendorItem?->name }}</li>
+                                        @endforeach
+                                    </ol>
+                                </div>
+                            @endforeach
                         @endif
                     </td>
                     <td class="num">{{ \App\Support\Money::quantity($item->quantity) }}</td>
