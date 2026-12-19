@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ProjectStatus;
-use App\Filament\Resources\Projects\Pages\CreateProject;
+use App\Enums\QuotationStatus;
+use App\Filament\Resources\Projects\Pages\ListProjects;
+use App\Filament\Resources\Projects\Pages\ViewProject;
+use App\Filament\Resources\Projects\ProjectResource;
+use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\Prospect;
+use App\Models\Quotation;
 use App\Models\User;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,37 +52,16 @@ class ProjectTest extends TestCase
         );
     }
 
-    public function test_sales_can_create_a_project_and_staff_cannot_open_the_form(): void
+    public function test_project_cannot_be_created_manually_even_for_sales(): void
     {
         $sales = User::query()->where('email', 'sales.dimas@dekorasi.local')->firstOrFail();
-        $prospect = Prospect::query()->where('name', 'Budi Santoso')->firstOrFail();
         $staff = User::factory()->create();
         $staff->assignRole(Roles::STAFF);
 
+        // Proyek hanya lahir dari penawaran yang disetujui (Buat proyek).
         $this->actingAs($staff)->get('/admin/projects/create')->assertForbidden();
-
-        Livewire::actingAs($sales)
-            ->test(CreateProject::class)
-            ->fillForm([
-                'name' => 'Syukuran Rumah Baru Budi',
-                'prospect_id' => $prospect->id,
-                'event_type' => 'lainnya',
-                'event_date' => now()->addMonth()->toDateString(),
-                'venue' => 'Rumah Bekasi',
-                'status' => ProjectStatus::New->value,
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $project = Project::query()->where('name', 'Syukuran Rumah Baru Budi')->firstOrFail();
-
-        $this->assertSame($prospect->id, $project->prospect_id);
-        $this->assertStringStartsWith('PRJ-', $project->code);
-        $this->assertDatabaseHas('activity_log', [
-            'subject_type' => Project::class,
-            'subject_id' => $project->id,
-            'event' => 'created',
-        ]);
+        $this->actingAs($sales)->get('/admin/projects/create')->assertRedirect();
+        $this->actingAs($sales)->get('/admin/projects')->assertOk()->assertDontSee('>Tambah<');
     }
 
     public function test_warehouse_role_can_view_projects_but_not_change_them(): void
@@ -114,10 +97,61 @@ class ProjectTest extends TestCase
     {
         $director = User::query()->where('email', 'direktur@dekorasi.local')->firstOrFail();
 
-        // Seeder: satu Dikonfirmasi (Resepsi) dan satu Dikonfirmasi (Booth Bandung) = 2 aktif.
+        // Seeder: Resepsi, Gathering, Booth Bandung berstatus Pending = 3 aktif.
         $this->actingAs($director)
             ->get('/dashboard')
             ->assertOk()
             ->assertSeeInOrder(['Proyek Aktif', '2']);
+    }
+
+    public function test_invoice_is_created_from_the_project_not_the_quotation(): void
+    {
+        $quotation = Quotation::query()
+            ->where('status', QuotationStatus::Approved)
+            ->whereNotNull('project_id')
+            ->whereDoesntHave('invoice')
+            ->firstOrFail();
+        $project = $quotation->project;
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+
+        $this->assertSame($quotation->id, ProjectResource::invoiceableQuotation($project)->id);
+
+        Livewire::actingAs($admin)
+            ->test(ViewProject::class, ['record' => $project->getKey()])
+            ->callAction('createInvoice');
+
+        $this->assertTrue(Invoice::query()->where('quotation_id', $quotation->id)->where('project_id', $project->id)->exists());
+        $this->assertNull(ProjectResource::invoiceableQuotation($project));
+    }
+
+    public function test_force_delete_only_appears_for_trashed_projects(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+        $project = Project::factory()->create();
+        $project->delete();
+
+        Livewire::actingAs($admin)
+            ->test(ListProjects::class)
+            ->assertTableBulkActionHidden('forceDelete', [$project])
+            ->filterTable('trashed', '0')
+            ->assertTableBulkActionVisible('forceDelete', [$project])
+            ->callTableBulkAction('forceDelete', [$project]);
+
+        $this->assertDatabaseMissing('projects', ['id' => $project->id]);
+    }
+
+    public function test_project_with_quotation_cannot_be_force_deleted(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+        $project = Project::query()->whereHas('quotations')->firstOrFail();
+        $project->delete();
+
+        Livewire::actingAs($admin)
+            ->test(ListProjects::class)
+            ->filterTable('trashed', '0')
+            ->callTableBulkAction('forceDelete', [$project])
+            ->assertNotified('Sebagian proyek tidak bisa dihapus permanen');
+
+        $this->assertDatabaseHas('projects', ['id' => $project->id]);
     }
 }

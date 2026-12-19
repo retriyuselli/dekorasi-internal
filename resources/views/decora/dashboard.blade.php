@@ -21,7 +21,7 @@
             <article class="kpi">
                 <div class="kpi-top"><span class="kpi-icon">@include('decora.icon', ['name' => 'folder'])</span><p>Proyek Aktif</p></div>
                 <strong>{{ $canSeeProjects ? $activeProjectCount : '—' }}</strong>
-                <span>{{ $canSeeProjects ? 'Dikonfirmasi atau sedang berjalan' : 'Tidak tersedia untuk peran Anda' }}</span>
+                <span>{{ $canSeeProjects ? 'Pending atau sedang berjalan' : 'Tidak tersedia untuk peran Anda' }}</span>
             </article>
             <article class="kpi">
                 <div class="kpi-top"><span class="kpi-icon">@include('decora.icon', ['name' => 'invoice'])</span><p>Penawaran Berjalan</p></div>

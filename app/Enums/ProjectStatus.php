@@ -4,28 +4,25 @@ namespace App\Enums;
 
 enum ProjectStatus: string
 {
-    case New = 'baru';
-    case Confirmed = 'dikonfirmasi';
+    case Pending = 'pending';
     case InProgress = 'berjalan';
     case Done = 'selesai';
-    case Cancelled = 'dibatalkan';
+    case Cancelled = 'cancel';
 
     public function label(): string
     {
         return match ($this) {
-            self::New => 'Baru',
-            self::Confirmed => 'Dikonfirmasi',
+            self::Pending => 'Pending',
             self::InProgress => 'Berjalan',
             self::Done => 'Selesai',
-            self::Cancelled => 'Dibatalkan',
+            self::Cancelled => 'Cancel',
         };
     }
 
     public function color(): string
     {
         return match ($this) {
-            self::New => 'gray',
-            self::Confirmed => 'info',
+            self::Pending => 'gray',
             self::InProgress => 'warning',
             self::Done => 'success',
             self::Cancelled => 'danger',
@@ -39,17 +36,17 @@ enum ProjectStatus: string
      */
     public static function openCases(): array
     {
-        return [self::New, self::Confirmed, self::InProgress];
+        return [self::Pending, self::InProgress];
     }
 
     /**
-     * Status yang sudah dikonfirmasi dan sedang dikerjakan.
+     * Proyek yang sedang aktif dikerjakan (sama dengan status terbuka).
      *
      * @return list<self>
      */
     public static function activeCases(): array
     {
-        return [self::Confirmed, self::InProgress];
+        return self::openCases();
     }
 
     /**

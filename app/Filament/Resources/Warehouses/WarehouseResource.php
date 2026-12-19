@@ -26,6 +26,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,6 +79,7 @@ class WarehouseResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->filtersLayout(FiltersLayout::Modal)
             ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->withSum('stocks as nominal_total', 'nominal')->withCount('stocks'))
             ->columns([

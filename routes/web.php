@@ -35,4 +35,10 @@ Route::middleware('auth')->group(function () {
         ->name('decora.print.product.profit-loss');
     Route::get('/cetak/proyek/{project}/laba-rugi', [DocumentPrintController::class, 'projectProfitLoss'])
         ->name('decora.print.project.profit-loss');
+    Route::get('/cetak/proyek/{project}/invoice', [DocumentPrintController::class, 'projectInvoice'])
+        ->name('decora.print.project.invoice');
+    Route::get('/cetak/proyek/{project}/invoice/stream', [DocumentPrintController::class, 'projectInvoiceStream'])
+        ->name('decora.print.project.invoice.stream');
+    Route::get('/cetak/proyek/{project}/invoice/file', [DocumentPrintController::class, 'projectInvoiceFile'])
+        ->name('decora.print.project.invoice.file');
 });

@@ -34,6 +34,6 @@ class ProductVendorLinkTest extends TestCase
 
         $url = VendorResource::getUrl('view', ['record' => $item->vendor_id]);
         $component->assertSee($url, false);
-        $component->assertSee('Modal <strong>'.Money::rupiah($item->cost_price), false);
+        $component->assertSee('<strong>'.Money::rupiah($item->sell_price), false);
     }
 }

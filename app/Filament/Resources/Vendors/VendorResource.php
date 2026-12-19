@@ -30,6 +30,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -111,6 +112,7 @@ class VendorResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->filtersLayout(FiltersLayout::Modal)
             ->stackedOnMobile()
             ->columns([
                 TextColumn::make('name')->label('Nama (Perusahaan / Perorangan)')->searchable()->wrap(),

@@ -6,9 +6,13 @@ use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\Pages\ViewProduct;
+use App\Filament\Resources\Projects\ProjectResource;
+use App\Filament\Resources\Quotations\QuotationResource;
 use App\Filament\Resources\Vendors\VendorResource;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Quotation;
+use App\Models\QuotationItem;
 use App\Models\VendorItem;
 use App\Support\Money;
 use Filament\Actions\Action;
@@ -26,6 +30,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -33,8 +38,10 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 class ProductResource extends Resource
@@ -110,7 +117,10 @@ class ProductResource extends Resource
                                 ->defaultItems(1)
                                 ->addActionLabel('Tambah komponen')
                                 ->reorderable(false)
-                                ->columns(['default' => 1, 'sm' => 2, 'xl' => 6])
+                                ->collapsible()
+                                ->collapseAllAction(fn (Action $action): Action => $action->label('Ciutkan semua'))
+                                ->expandAllAction(fn (Action $action): Action => $action->label('Perluas semua'))
+                                ->columns(['default' => 1, 'md' => 6])
                                 ->itemLabel(function (?array $state): HtmlString {
                                     $vendorItem = filled($state['vendor_item_id'] ?? null)
                                         ? VendorItem::query()->find($state['vendor_item_id'])
@@ -123,8 +133,7 @@ class ProductResource extends Resource
                                     $quantity = Money::amount($state['quantity'] ?? 1);
 
                                     return new HtmlString(
-                                        '<span class="text-sm">Modal <strong>'.e(Money::rupiah(Money::amount($vendorItem->cost_price) * $quantity)).'</strong>'
-                                        .' · Jual <strong>'.e(Money::rupiah(Money::amount($vendorItem->sell_price) * $quantity)).'</strong></span>'
+                                        '<span class="text-sm">'.e($vendorItem->name).' · <strong>'.e(Money::rupiah(Money::amount($vendorItem->sell_price) * $quantity)).'</strong></span>'
                                     );
                                 })
                                 ->extraItemActions([
@@ -157,7 +166,7 @@ class ProductResource extends Resource
                                         ->native(false)
                                         ->required()
                                         ->live()
-                                        ->columnSpan(['default' => 1, 'sm' => 2, 'xl' => 4]),
+                                        ->columnSpan(['default' => 1, 'md' => 4]),
                                     TextInput::make('quantity')
                                         ->label('Jumlah')
                                         ->numeric()
@@ -165,12 +174,56 @@ class ProductResource extends Resource
                                         ->default(1)
                                         ->required()
                                         ->live(onBlur: true)
-                                        ->columnSpan(['default' => 1, 'sm' => 1, 'xl' => 2]),
+                                        ->columnSpan(['default' => 1, 'md' => 2]),
                                 ]),
+                        ]),
+                    Tab::make('Dipakai di')->icon(Heroicon::OutlinedMapPin)
+                        ->schema([
+                            Placeholder::make('dipakai_di')
+                                ->hiddenLabel()
+                                ->content(fn (?Product $record): HtmlString => self::usageHtml($record))
+                                ->columnSpanFull(),
                         ]),
                 ])->columnSpanFull(),
             ])
             ->columns(1);
+    }
+
+    /**
+     * Daftar penawaran yang memakai produk ini, dan proyek bila penawaran sudah jadi proyek.
+     */
+    private static function usageHtml(?Product $product): HtmlString
+    {
+        $quotations = $product
+            ? Quotation::query()
+                ->whereHas('items', fn ($query) => $query->where('product_id', $product->id))
+                ->with(['project', 'prospect'])
+                ->latest('id')
+                ->get()
+            : collect();
+
+        if ($quotations->isEmpty()) {
+            return new HtmlString('<p style="color:#6b7280;margin:0;">Produk ini belum dipakai penawaran mana pun.</p>');
+        }
+
+        $rows = $quotations->map(fn (Quotation $quotation): string => '<tr>'
+            .'<td style="padding:8px;border-bottom:1px solid #e5e7eb;"><a href="'.e(QuotationResource::getUrl('view', ['record' => $quotation])).'">'.e($quotation->number).'</a></td>'
+            .'<td style="padding:8px;border-bottom:1px solid #e5e7eb;">'.e($quotation->prospect?->name ?? '-').'</td>'
+            .'<td style="padding:8px;border-bottom:1px solid #e5e7eb;">'.e($quotation->status->label()).'</td>'
+            .'<td style="padding:8px;border-bottom:1px solid #e5e7eb;">'.($quotation->project
+                ? '<a href="'.e(ProjectResource::getUrl('view', ['record' => $quotation->project])).'">'.e($quotation->project->name).'</a>'
+                : '<span style="color:#6b7280;">Belum jadi proyek</span>').'</td>'
+            .'</tr>')->implode('');
+
+        return new HtmlString(
+            '<table style="width:100%;border-collapse:collapse;font-size:14px;">'
+            .'<thead><tr style="text-align:left;color:#6b7280;">'
+            .'<th style="padding:8px;border-bottom:1px solid #e5e7eb;">Penawaran</th>'
+            .'<th style="padding:8px;border-bottom:1px solid #e5e7eb;">Prospek</th>'
+            .'<th style="padding:8px;border-bottom:1px solid #e5e7eb;">Status</th>'
+            .'<th style="padding:8px;border-bottom:1px solid #e5e7eb;">Proyek</th>'
+            .'</tr></thead><tbody>'.$rows.'</tbody></table>'
+        );
     }
 
     /**
@@ -270,6 +323,7 @@ class ProductResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->filtersLayout(FiltersLayout::Modal)
             ->stackedOnMobile()
             ->defaultSort('name')
             ->modifyQueryUsing(fn ($query) => $query->with('components.vendorItem')->withCount('components'))
@@ -293,16 +347,42 @@ class ProductResource extends Resource
                 ActionGroup::make([
                     ViewAction::make(),
                     EditAction::make(),
-                    DeleteAction::make(),
+                    DeleteAction::make()
+                        ->disabled(fn (Product $record): bool => self::deleteBlockedReason($record) !== null)
+                        ->tooltip(fn (Product $record): ?string => self::deleteBlockedReason($record)),
                     RestoreAction::make(),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->accessSelectedRecords()
+                        ->before(function (DeleteBulkAction $action): void {
+                            $lines = $action->getSelectedRecords()
+                                ->filter(fn (Product $product): bool => self::deleteBlockedReason($product) !== null)
+                                ->map(fn (Product $product): string => e($product->name).': '.e(self::deleteBlockedReason($product)))
+                                ->values();
+
+                            if ($lines->isNotEmpty()) {
+                                Notification::make()->warning()->title('Sebagian produk tidak bisa dihapus')
+                                    ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
+                            }
+                        })
+                        ->authorizeIndividualRecords(fn (Model $record): bool => ! $record instanceof Product || self::deleteBlockedReason($record) === null),
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Alasan produk tidak bisa dihapus; null berarti boleh dihapus.
+     * Paket yang sudah masuk penawaran (termasuk yang sudah jadi proyek) tidak boleh dihapus.
+     */
+    public static function deleteBlockedReason(Product $product): ?string
+    {
+        return QuotationItem::query()->where('product_id', $product->id)->exists()
+            ? 'Tidak bisa dihapus: paket ini sudah dipakai penawaran atau proyek.'
+            : null;
     }
 
     public static function getPages(): array

@@ -38,7 +38,7 @@ class CreateProjectFromQuotation
                 'event_type' => $data['event_type'],
                 'event_date' => $data['event_date'],
                 'venue' => $data['venue'] ?? null,
-                'status' => ProjectStatus::New,
+                'status' => ProjectStatus::Pending,
             ]);
 
             $locked->forceFill(['project_id' => $project->id])->save();

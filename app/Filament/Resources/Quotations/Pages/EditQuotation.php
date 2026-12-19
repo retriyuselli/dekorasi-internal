@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Quotations\Pages;
 
 use App\Filament\Resources\Quotations\QuotationResource;
+use App\Models\Quotation;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
@@ -40,7 +41,9 @@ class EditQuotation extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->disabled(fn (Quotation $record): bool => QuotationResource::deleteBlockedReason($record) !== null)
+                ->tooltip(fn (Quotation $record): ?string => QuotationResource::deleteBlockedReason($record)),
         ];
     }
 }

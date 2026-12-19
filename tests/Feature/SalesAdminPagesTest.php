@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\Prospect;
@@ -27,7 +26,7 @@ class SalesAdminPagesTest extends TestCase
         $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
         $this->actingAs($admin);
 
-        foreach (['prospects', 'projects', 'quotations', 'invoices', 'products', 'vendors'] as $resource) {
+        foreach (['prospects', 'projects', 'quotations', 'products', 'vendors'] as $resource) {
             $this->get("/admin/{$resource}")->assertOk();
         }
 
@@ -35,16 +34,13 @@ class SalesAdminPagesTest extends TestCase
             'prospects' => Prospect::query()->firstOrFail(),
             'projects' => Project::query()->firstOrFail(),
             'quotations' => Quotation::query()->firstOrFail(),
-            'invoices' => Invoice::query()->firstOrFail(),
             'products' => Product::query()->firstOrFail(),
         ];
 
         foreach ($records as $resource => $record) {
             $this->get("/admin/{$resource}/{$record->getKey()}")->assertOk();
 
-            if ($resource !== 'invoices') {
-                $this->get("/admin/{$resource}/{$record->getKey()}/edit")->assertOk();
-            }
+            $this->get("/admin/{$resource}/{$record->getKey()}/edit")->assertOk();
         }
     }
 }

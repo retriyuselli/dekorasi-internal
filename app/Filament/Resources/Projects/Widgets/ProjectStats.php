@@ -13,7 +13,7 @@ class ProjectStats extends StatsOverviewWidget
     {
         return [
             Stat::make('Total proyek', (string) Project::query()->count()),
-            Stat::make('Baru', (string) Project::query()->where('status', ProjectStatus::New)->count()),
+            Stat::make('Pending', (string) Project::query()->where('status', ProjectStatus::Pending)->count()),
             Stat::make('Berjalan', (string) Project::query()->where('status', ProjectStatus::InProgress)->count()),
             Stat::make('Selesai', (string) Project::query()->where('status', ProjectStatus::Done)->count()),
         ];

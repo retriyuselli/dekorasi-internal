@@ -8,6 +8,7 @@ use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\Invoices\RelationManagers\PaymentsRelationManager;
 use App\Models\Invoice;
+use App\Models\Project;
 use App\Support\Money;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -20,6 +21,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +53,14 @@ class InvoiceResource extends Resource
         return false;
     }
 
+    /**
+     * Daftar invoice dihapus dari menu; invoice dibuka dari halaman proyek.
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function canEdit(Model $record): bool
     {
         return false;
@@ -78,6 +88,10 @@ class InvoiceResource extends Resource
                     ->schema([
                         Repeater::make('items')
                             ->label('Baris')
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => $state['description'] ?? null)
+                            ->collapseAllAction(fn (Action $action): Action => $action->label('Ciutkan semua'))
+                            ->expandAllAction(fn (Action $action): Action => $action->label('Perluas semua'))
                             ->schema([
                                 TextInput::make('description')->label('Uraian'),
                                 TextInput::make('quantity')->label('Jumlah')->formatStateUsing(fn ($state): string => Money::quantity($state)),
@@ -105,6 +119,7 @@ class InvoiceResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->filtersLayout(FiltersLayout::Modal)
             ->stackedOnMobile()
             ->columns([
                 TextColumn::make('number')->label('Nomor')->searchable(),
@@ -121,6 +136,7 @@ class InvoiceResource extends Resource
             ->defaultSort('issue_date', 'desc')
             ->filters([
                 SelectFilter::make('status')->label('Status')->options(InvoiceStatus::options()),
+                SelectFilter::make('project_id')->label('Proyek')->options(fn (): array => Project::query()->orderBy('name')->pluck('name', 'id')->all()),
             ])
             ->recordActions([
                 ActionGroup::make([

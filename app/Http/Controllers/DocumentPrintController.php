@@ -35,9 +35,12 @@ class DocumentPrintController extends Controller
 
         $invoice->load(['project.prospect', 'items', 'payments', 'quotation']);
 
+        $company = Company::query()->first();
+
         return view('decora.print.invoice', [
             'invoice' => $invoice,
-            'company' => Company::query()->first(),
+            'company' => $company,
+            'logo' => self::logoDataUri($company?->logo_path),
         ]);
     }
 
@@ -102,6 +105,67 @@ class DocumentPrintController extends Controller
             'company' => $company,
             'logo' => self::logoDataUri($company?->logo_path),
         ])->setPaper('a4')->stream('laba-rugi-'.$project->code.'.pdf');
+    }
+
+    /**
+     * Halaman pratinjau invoice proyek: PDF di dalam iframe, dengan tombol unduh dan kembali.
+     */
+    public function projectInvoice(Request $request, Project $project): View
+    {
+        $invoice = $this->projectInvoiceFor($request, $project);
+
+        return view('decora.print.project-invoice-preview', [
+            'project' => $project,
+            'invoice' => $invoice,
+        ]);
+    }
+
+    /**
+     * PDF invoice proyek, ditampilkan inline (untuk iframe pratinjau).
+     */
+    public function projectInvoiceStream(Request $request, Project $project): Response
+    {
+        return $this->projectInvoicePdf($request, $project, false);
+    }
+
+    /**
+     * PDF invoice proyek sebagai unduhan.
+     */
+    public function projectInvoiceFile(Request $request, Project $project): Response
+    {
+        return $this->projectInvoicePdf($request, $project, true);
+    }
+
+    private function projectInvoicePdf(Request $request, Project $project, bool $asDownload): Response
+    {
+        $invoice = $this->projectInvoiceFor($request, $project);
+        $invoice->load(['project.prospect', 'items', 'payments', 'quotation']);
+
+        $company = Company::query()->first();
+
+        $pdf = Pdf::loadView('decora.print.invoice', [
+            'invoice' => $invoice,
+            'company' => $company,
+            'logo' => self::logoDataUri($company?->logo_path),
+            'pdf' => true,
+        ])->setPaper('a4');
+
+        $filename = 'invoice-'.$invoice->number.'.pdf';
+
+        return $asDownload ? $pdf->download($filename) : $pdf->stream($filename);
+    }
+
+    /**
+     * Invoice terbaru milik proyek, setelah memeriksa izin lihat.
+     */
+    private function projectInvoiceFor(Request $request, Project $project): Invoice
+    {
+        abort_unless($request->user()?->can('view', $project), 403);
+
+        $invoice = Invoice::query()->where('project_id', $project->id)->latest('id')->firstOrFail();
+        abort_unless($request->user()?->can('view', $invoice), 403);
+
+        return $invoice;
     }
 
     /**

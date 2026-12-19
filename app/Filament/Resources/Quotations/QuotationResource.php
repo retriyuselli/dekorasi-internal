@@ -6,6 +6,7 @@ use App\Enums\QuotationStatus;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\InvoiceResource;
+use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Quotations\Pages\CreateQuotation;
 use App\Filament\Resources\Quotations\Pages\EditQuotation;
 use App\Filament\Resources\Quotations\Pages\ListQuotations;
@@ -14,9 +15,9 @@ use App\Models\EventType;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Project;
+use App\Models\Prospect;
 use App\Models\Quotation;
 use App\Modules\Sales\Actions\CalculateDocumentTotals;
-use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
 use App\Modules\Sales\Actions\CreateProjectFromQuotation;
 use App\Support\Money;
 use Filament\Actions\Action;
@@ -34,13 +35,16 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -67,6 +71,16 @@ class QuotationResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'number';
 
+    /**
+     * Alasan penawaran tidak bisa dihapus; null berarti boleh dihapus.
+     */
+    public static function deleteBlockedReason(Quotation $quotation): ?string
+    {
+        return $quotation->project_id !== null
+            ? 'Tidak bisa dihapus: penawaran sudah jadi proyek.'
+            : null;
+    }
+
     public static function canEdit(Model $record): bool
     {
         if (! $record instanceof Quotation || ! parent::canEdit($record)) {
@@ -82,126 +96,177 @@ class QuotationResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data penawaran')
-                    ->description('Pilih prospek, status, dan masa berlaku. Proyek bisa dibuat setelah penawaran disetujui.')
-                    ->icon(Heroicon::OutlinedDocumentText)
-                    ->schema([
-                        Select::make('prospect_id')
-                            ->label('Prospek')
-                            ->relationship('prospect', 'name')
-                            ->searchable()
-                            ->preload()
-                            ->required()
-                            ->native(false)
-                            ->live(),
-                        Select::make('status')
-                            ->label('Status')
-                            ->options(QuotationStatus::options())
-                            ->default(QuotationStatus::Draft->value)
-                            ->required()
-                            ->native(false)
-                            ->helperText('Setelah disetujui, penawaran tidak bisa diubah lagi.'),
-                        DatePicker::make('issue_date')
-                            ->label('Tanggal penawaran')
-                            ->default(now())
-                            ->required()
-                            ->native(false)
-                            ->displayFormat('d M Y'),
-                        DatePicker::make('valid_until')
-                            ->label('Berlaku sampai')
-                            ->native(false)
-                            ->displayFormat('d M Y'),
-                        MoneyInput::make('discount')
-                            ->label('Diskon')
-                            ->default(0)
-                            ->live(onBlur: true),
-                        TextInput::make('tax_percent')
-                            ->label('PPN')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->default(0)
-                            ->suffix('%')
-                            ->live(onBlur: true),
-                        Textarea::make('terms')
-                            ->label('Syarat & ketentuan')
-                            ->rows(3)
-                            ->columnSpanFull(),
-                        Textarea::make('notes')
-                            ->label('Catatan internal')
-                            ->helperText('Tidak ikut tercetak pada penawaran.')
-                            ->rows(2)
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
+                Tabs::make('Penawaran')->tabs([
+                    Tab::make('Data penawaran')
+                        ->icon(Heroicon::OutlinedDocumentText)
+                        ->schema([
+                            Select::make('prospect_id')
+                                ->label('Prospek')
+                                ->helperText('Hanya prospek yang belum punya penawaran. Penawaran yang sudah disetujui hanya bisa diubah Super Admin.')
+                                // Hanya prospek yang belum punya penawaran, plus prospek penawaran ini sendiri.
+                                ->options(fn (?Quotation $record): array => Prospect::query()
+                                    ->whereDoesntHave('quotations')
+                                    ->when($record?->prospect_id, fn ($query, $id) => $query->orWhere('id', $id))
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id')
+                                    ->all())
+                                ->searchable()
+                                ->required()
+                                ->native(false)
+                                ->live(),
+                            Select::make('status')
+                                ->label('Status')
+                                ->options(QuotationStatus::options())
+                                ->default(QuotationStatus::Draft->value)
+                                ->required()
+                                ->native(false)
+                                ->helperText('Setelah disetujui, penawaran tidak bisa diubah lagi.'),
+                            DatePicker::make('issue_date')
+                                ->label('Tanggal penawaran')
+                                ->default(now())
+                                ->required()
+                                ->native(false)
+                                ->displayFormat('d M Y'),
+                            DatePicker::make('valid_until')
+                                ->label('Berlaku sampai')
+                                ->native(false)
+                                ->displayFormat('d M Y'),
+                            MoneyInput::make('discount')
+                                ->label('Diskon')
+                                ->default(0)
+                                ->live(onBlur: true),
+                            TextInput::make('tax_percent')
+                                ->label('PPN')
+                                ->numeric()
+                                ->minValue(0)
+                                ->maxValue(100)
+                                ->default(0)
+                                ->suffix('%')
+                                ->live(onBlur: true),
+                            Textarea::make('terms')
+                                ->label('Syarat & ketentuan')
+                                ->rows(3)
+                                ->columnSpanFull(),
+                            Textarea::make('notes')
+                                ->label('Catatan internal')
+                                ->helperText('Tidak ikut tercetak pada penawaran.')
+                                ->rows(2)
+                                ->columnSpanFull(),
+                        ])
+                        ->columns(['default' => 1, 'md' => 2]),
 
-                Section::make('Rincian harga')
-                    ->description('Pilih produk agar uraian, harga jual, dan harga modal terisi otomatis, lalu sesuaikan bila perlu.')
-                    ->icon(Heroicon::OutlinedListBullet)
-                    ->schema([
-                        Repeater::make('items')
-                            ->label('Baris')
-                            ->live()
-                            ->defaultItems(1)
-                            ->addActionLabel('Tambah baris')
-                            ->reorderable(false)
-                            ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['description'] ?? null)
-                            ->collapseAllAction(fn (Action $action): Action => $action->label('Ciutkan semua'))
-                            ->expandAllAction(fn (Action $action): Action => $action->label('Perluas semua'))
-                            ->columns(['default' => 1, 'md' => 6])
-                            ->schema([
-                                Select::make('product_id')
-                                    ->label('Produk')
-                                    ->options(fn (): array => Product::query()->orderBy('name')->get()
-                                        ->mapWithKeys(fn (Product $product): array => [$product->id => $product->name.' · '.Money::rupiah($product->sell_price)])
-                                        ->all())
-                                    ->searchable()
-                                    ->native(false)
-                                    ->live()
-                                    ->afterStateUpdated(function (Set $set, $state): void {
-                                        $product = filled($state) ? Product::query()->with('components.vendorItem')->find($state) : null;
+                    Tab::make('Rincian harga')
+                        ->icon(Heroicon::OutlinedListBullet)
+                        ->schema([
+                            Repeater::make('items')
+                                ->label('Baris')
+                                ->live()
+                                ->defaultItems(1)
+                                ->addActionLabel('Tambah baris')
+                                ->reorderable(false)
+                                ->collapsible()
+                                ->itemLabel(fn (array $state): ?string => $state['description'] ?? null)
+                                ->collapseAllAction(fn (Action $action): Action => $action->label('Ciutkan semua'))
+                                ->expandAllAction(fn (Action $action): Action => $action->label('Perluas semua'))
+                                ->columns(['default' => 1, 'md' => 6])
+                                ->schema([
+                                    Select::make('product_id')
+                                        ->label('Produk')
+                                        ->options(fn (): array => Product::query()->orderBy('name')->get()
+                                            ->mapWithKeys(fn (Product $product): array => [$product->id => $product->name.' · '.Money::rupiah($product->sell_price)])
+                                            ->all())
+                                        ->searchable()
+                                        ->native(false)
+                                        ->live()
+                                        ->afterStateUpdated(function (Set $set, $state): void {
+                                            $product = filled($state) ? Product::query()->with('components.vendorItem')->find($state) : null;
 
-                                        if ($product) {
-                                            $set('description', $product->name);
-                                            $set('unit_price', (float) $product->sell_price);
-                                            $set('cost_price', (float) $product->costTotal());
-                                        }
-                                    })
-                                    ->columnSpanFull(),
-                                TextInput::make('description')
-                                    ->label('Uraian')
-                                    ->maxLength(255)
-                                    ->columnSpan(['default' => 1, 'md' => 4]),
-                                TextInput::make('quantity')
-                                    ->label('Jumlah')
-                                    ->numeric()
-                                    ->minValue(0.01)
-                                    ->default(1)
-                                    ->columnSpan(['default' => 1, 'md' => 2])
-                                    ->live(onBlur: true),
-                                MoneyInput::make('cost_price')
-                                    ->label('Harga modal')
-                                    ->helperText('Internal')
-                                    ->default(0)
-                                    ->columnSpan(['default' => 1, 'md' => 3]),
-                                MoneyInput::make('unit_price')
-                                    ->label('Harga jual')
-                                    ->default(0)
-                                    ->columnSpan(['default' => 1, 'md' => 3])
-                                    ->live(onBlur: true),
-                            ]),
-                        Placeholder::make('summary')
-                            ->label('Ringkasan')
-                            ->content(fn (Get $get): HtmlString => self::summaryHtml($get)),
-                        Placeholder::make('gross_profit')
-                            ->label('Laba kotor (internal)')
-                            ->helperText('Hanya untuk tim. Tidak ikut tercetak.')
-                            ->content(fn (?Quotation $record): string => Money::rupiah($record?->grossProfit()))
-                            ->visible(fn (?Quotation $record): bool => filled($record)),
-                    ]),
+                                            if ($product) {
+                                                $set('description', $product->name);
+                                                $set('unit_price', (float) $product->sell_price);
+                                                $set('cost_price', (float) $product->costTotal());
+                                            }
+                                        })
+                                        ->columnSpanFull(),
+                                    TextInput::make('description')
+                                        ->label('Uraian')
+                                        ->maxLength(255)
+                                        ->columnSpan(['default' => 1, 'md' => 4]),
+                                    TextInput::make('quantity')
+                                        ->label('Jumlah')
+                                        ->numeric()
+                                        ->minValue(0.01)
+                                        ->default(1)
+                                        ->columnSpan(['default' => 1, 'md' => 2])
+                                        ->live(onBlur: true),
+                                    MoneyInput::make('cost_price')
+                                        ->label('Harga modal')
+                                        ->helperText('Internal')
+                                        ->default(0)
+                                        ->columnSpan(['default' => 1, 'md' => 3]),
+                                    MoneyInput::make('unit_price')
+                                        ->label('Harga jual')
+                                        ->default(0)
+                                        ->columnSpan(['default' => 1, 'md' => 3])
+                                        ->live(onBlur: true),
+                                ]),
+                        ]),
+
+                    Tab::make('Ringkasan')
+                        ->icon(Heroicon::OutlinedCalculator)
+                        ->schema([
+                            Placeholder::make('summary')
+                                ->label('Ringkasan')
+                                ->content(fn (Get $get): HtmlString => self::summaryHtml($get)),
+                            Placeholder::make('gross_profit')
+                                ->label('Laba kotor (internal)')
+                                ->helperText('Hanya untuk tim. Tidak ikut tercetak.')
+                                ->content(fn (?Quotation $record): string => Money::rupiah($record?->grossProfit()))
+                                ->visible(fn (?Quotation $record): bool => filled($record)),
+                        ]),
+                    Tab::make('Dipakai di')
+                        ->icon(Heroicon::OutlinedMapPin)
+                        ->schema([
+                            Placeholder::make('dipakai_di')
+                                ->hiddenLabel()
+                                ->content(fn (?Quotation $record): HtmlString => self::usageHtml($record))
+                                ->columnSpanFull(),
+                        ]),
+                ]),
             ])
             ->columns(1);
+    }
+
+    /**
+     * Proyek, invoice, dan alasan penghapusan penawaran ini.
+     */
+    public static function usageHtml(?Quotation $quotation): HtmlString
+    {
+        if ($quotation === null) {
+            return new HtmlString('<p style="color:#6b7280;margin:0;">Simpan penawaran dulu untuk melihat keterkaitannya.</p>');
+        }
+
+        $project = $quotation->project
+            ? '<a href="'.e(ProjectResource::getUrl('view', ['record' => $quotation->project])).'">'.e($quotation->project->name).'</a>'
+            : '<span style="color:#6b7280;">Belum jadi proyek</span>';
+
+        $invoices = Invoice::query()->where('quotation_id', $quotation->id)->get();
+        $invoiceHtml = $invoices->isEmpty()
+            ? '<span style="color:#6b7280;">Belum ada invoice</span>'
+            : $invoices->map(fn (Invoice $invoice): string => '<a href="'.e(InvoiceResource::getUrl('view', ['record' => $invoice])).'">'.e($invoice->number).'</a>')->implode(', ');
+
+        $reason = self::deleteBlockedReason($quotation);
+        $deleteHtml = $reason !== null
+            ? '<span style="color:#b45309;">'.e($reason).'</span>'
+            : '<span style="color:#6b7280;">Penawaran ini boleh dihapus.</span>';
+
+        return new HtmlString(
+            '<div style="display:grid;gap:12px;font-size:14px;">'
+            .'<div><div style="color:#6b7280;">Proyek</div><div>'.$project.'</div></div>'
+            .'<div><div style="color:#6b7280;">Invoice</div><div>'.$invoiceHtml.'</div></div>'
+            .'<div><div style="color:#6b7280;">Penghapusan</div><div>'.$deleteHtml.'</div></div>'
+            .'</div>'
+        );
     }
 
     /**
@@ -274,6 +339,7 @@ class QuotationResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->filtersLayout(FiltersLayout::Modal)
             ->stackedOnMobile()
             ->columns([
                 TextColumn::make('number')->label('Nomor')->searchable(),
@@ -296,13 +362,28 @@ class QuotationResource extends Resource
                 ActionGroup::make([
                     ViewAction::make(),
                     EditAction::make(),
-                    DeleteAction::make(),
+                    DeleteAction::make()
+                        ->disabled(fn (Quotation $record): bool => self::deleteBlockedReason($record) !== null)
+                        ->tooltip(fn (Quotation $record): ?string => self::deleteBlockedReason($record)),
                     RestoreAction::make(),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->accessSelectedRecords()
+                        ->before(function (DeleteBulkAction $action): void {
+                            $lines = $action->getSelectedRecords()
+                                ->filter(fn (Quotation $quotation): bool => self::deleteBlockedReason($quotation) !== null)
+                                ->map(fn (Quotation $quotation): string => e($quotation->number).': '.e(self::deleteBlockedReason($quotation)))
+                                ->values();
+
+                            if ($lines->isNotEmpty()) {
+                                Notification::make()->warning()->title('Sebagian penawaran tidak bisa dihapus')
+                                    ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
+                            }
+                        })
+                        ->authorizeIndividualRecords(fn (Model $record): bool => ! $record instanceof Quotation || self::deleteBlockedReason($record) === null),
                     RestoreBulkAction::make(),
                 ]),
             ]);
@@ -315,22 +396,6 @@ class QuotationResource extends Resource
             ->icon(Heroicon::OutlinedPrinter)
             ->url(fn (Quotation $record): string => route('decora.print.quotation', $record))
             ->openUrlInNewTab();
-    }
-
-    public static function invoiceAction(): Action
-    {
-        return Action::make('createInvoice')
-            ->label('Buat invoice')
-            ->icon(Heroicon::OutlinedReceiptPercent)
-            ->requiresConfirmation()
-            ->modalHeading('Buat invoice dari penawaran')
-            ->modalDescription('Isi dan total penawaran disalin ke invoice baru. Penawaran yang sudah diinvoice tidak bisa diinvoice lagi.')
-            ->visible(fn (Quotation $record): bool => self::canCreateInvoice($record))
-            ->action(function (Quotation $record) {
-                $invoice = app(CreateInvoiceFromQuotation::class)->execute($record);
-
-                return redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
-            });
     }
 
     public static function createProjectAction(): Action
@@ -361,16 +426,6 @@ class QuotationResource extends Resource
         return $record->status === QuotationStatus::Approved
             && $record->project_id === null
             && (bool) auth()->user()?->can('create', Project::class);
-    }
-
-    public static function canCreateInvoice(Quotation $record): bool
-    {
-        $user = auth()->user();
-
-        return $record->status === QuotationStatus::Approved
-            && $record->project_id !== null
-            && ! Invoice::query()->where('quotation_id', $record->id)->exists()
-            && (bool) $user?->can('create', Invoice::class);
     }
 
     public static function getRelations(): array

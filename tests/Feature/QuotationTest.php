@@ -7,8 +7,8 @@ use App\Enums\ProspectStatus;
 use App\Enums\QuotationStatus;
 use App\Filament\Resources\Quotations\Pages\CreateQuotation;
 use App\Filament\Resources\Quotations\Pages\EditQuotation;
+use App\Filament\Resources\Quotations\Pages\ListQuotations;
 use App\Models\Invoice;
-use App\Models\Project;
 use App\Models\Prospect;
 use App\Models\Quotation;
 use App\Models\User;
@@ -51,13 +51,13 @@ class QuotationTest extends TestCase
     public function test_sales_creates_a_quotation_with_numbered_lines_totals_and_gross_profit(): void
     {
         $sales = User::query()->where('email', 'sales.dimas@dekorasi.local')->firstOrFail();
-        $project = Project::query()->where('name', 'Gathering Tahunan Sinar Acara')->firstOrFail();
+        $prospect = Prospect::query()->where('name', 'Budi Santoso')->firstOrFail();
         $vendorItem = VendorItem::query()->orderBy('id')->firstOrFail();
 
         Livewire::actingAs($sales)
             ->test(CreateQuotation::class)
             ->fillForm([
-                'prospect_id' => $project->prospect_id,
+                'prospect_id' => $prospect->id,
                 'status' => QuotationStatus::Draft->value,
                 'issue_date' => now()->toDateString(),
                 'discount' => 0,
@@ -70,7 +70,7 @@ class QuotationTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $quotation = Quotation::query()->where('prospect_id', $project->prospect_id)->latest('id')->firstOrFail();
+        $quotation = Quotation::query()->where('prospect_id', $prospect->id)->latest('id')->firstOrFail();
         $this->assertNull($quotation->project_id);
 
         $this->assertStringStartsWith('PNW-'.now()->format('Ym').'-', $quotation->number);
@@ -159,15 +159,13 @@ class QuotationTest extends TestCase
         );
     }
 
-    public function test_finance_can_see_invoices_but_warehouse_cannot(): void
+    public function test_invoice_list_is_gone_and_invoices_open_from_the_project(): void
     {
         $finance = User::query()->where('email', 'keuangan.hendra@dekorasi.local')->firstOrFail();
-        $warehouse = User::query()->where('email', 'gudang.agus@dekorasi.local')->firstOrFail();
+        $invoice = Invoice::query()->firstOrFail();
 
-        $this->assertGreaterThan(0, Invoice::query()->count());
-
-        $this->actingAs($finance)->get('/admin/invoices')->assertOk();
-        $this->assertNotSame(200, $this->actingAs($warehouse)->get('/admin/invoices')->getStatusCode());
+        $this->actingAs($finance)->get('/admin/invoices')->assertForbidden();
+        $this->actingAs($finance)->get('/admin/invoices/'.$invoice->getKey())->assertOk();
     }
 
     public function test_quotation_pages_render_for_editing_and_viewing(): void
@@ -191,7 +189,7 @@ class QuotationTest extends TestCase
     public function test_quotation_can_be_made_for_a_prospect_before_any_project_exists(): void
     {
         $sales = User::query()->where('email', 'sales.dimas@dekorasi.local')->firstOrFail();
-        $prospect = Prospect::query()->where('name', 'Ayu & Fajar')->firstOrFail();
+        $prospect = Prospect::query()->where('name', 'Budi Santoso')->firstOrFail();
         $vendorItem = VendorItem::query()->orderBy('id')->firstOrFail();
 
         Livewire::actingAs($sales)
@@ -244,5 +242,22 @@ class QuotationTest extends TestCase
             $project->id,
             app(CreateInvoiceFromQuotation::class)->execute($quotation->fresh())->project_id,
         );
+    }
+
+    public function test_quotation_linked_to_a_project_cannot_be_deleted(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+        $linked = Quotation::query()->whereNotNull('project_id')->firstOrFail();
+
+        Livewire::actingAs($admin)
+            ->test(ListQuotations::class)
+            ->assertTableActionDisabled('delete', $linked);
+
+        Livewire::actingAs($admin)
+            ->test(ListQuotations::class)
+            ->callTableBulkAction('delete', [$linked])
+            ->assertNotified('Sebagian penawaran tidak bisa dihapus');
+
+        $this->assertNotSoftDeleted($linked);
     }
 }

@@ -22,7 +22,6 @@ class ViewQuotation extends ViewRecord
         return [
             QuotationResource::printAction(),
             QuotationResource::createProjectAction(),
-            QuotationResource::invoiceAction(),
             EditAction::make(),
         ];
     }

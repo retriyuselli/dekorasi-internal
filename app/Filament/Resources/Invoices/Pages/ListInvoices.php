@@ -10,6 +10,11 @@ class ListInvoices extends ListRecords
 {
     protected static string $resource = InvoiceResource::class;
 
+    public static function canAccess(array $parameters = []): bool
+    {
+        return false;
+    }
+
     protected function getHeaderWidgets(): array
     {
         return [InvoiceStats::class];

@@ -25,7 +25,7 @@ class ProjectFactory extends Factory
             'event_date' => fake()->dateTimeBetween('+1 day', '+3 months'),
             'venue' => fake()->company(),
             'address' => fake()->city(),
-            'status' => ProjectStatus::New,
+            'status' => ProjectStatus::Pending,
             'notes' => fake()->optional()->sentence(),
         ];
     }

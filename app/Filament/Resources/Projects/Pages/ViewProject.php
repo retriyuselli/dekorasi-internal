@@ -17,9 +17,10 @@ class ViewProject extends ViewRecord
     {
         return [
             Action::make('laba_rugi')
-                ->label('Laba rugi')
+                ->label('Details')
                 ->icon(Heroicon::OutlinedChartBar)
                 ->url(fn (Project $record): string => ProjectResource::getUrl('laba-rugi', ['record' => $record])),
+            ProjectResource::createInvoiceAction(),
             EditAction::make(),
         ];
     }

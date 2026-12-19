@@ -26,7 +26,9 @@ class EditProduct extends EditRecord
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Tutup'),
             ViewAction::make(),
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->disabled(fn (Product $record): bool => ProductResource::deleteBlockedReason($record) !== null)
+                ->tooltip(fn (Product $record): ?string => ProductResource::deleteBlockedReason($record)),
         ];
     }
 }

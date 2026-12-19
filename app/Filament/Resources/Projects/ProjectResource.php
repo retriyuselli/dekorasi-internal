@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Projects;
 
 use App\Enums\ProjectStatus;
+use App\Enums\QuotationStatus;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
+use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
@@ -14,12 +16,17 @@ use App\Filament\Resources\Projects\RelationManagers\ProjectPaymentsRelationMana
 use App\Filament\Resources\Projects\RelationManagers\ProjectReductionsRelationManager;
 use App\Filament\Resources\Projects\RelationManagers\QuotationsRelationManager;
 use App\Models\EventType;
+use App\Models\Invoice;
 use App\Models\Project;
+use App\Models\Quotation;
+use App\Modules\Sales\Actions\CreateInvoiceFromQuotation;
+use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
@@ -27,14 +34,18 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -55,6 +66,12 @@ class ProjectResource extends Resource
     protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    // Proyek hanya dibuat dari penawaran yang disetujui (tombol Buat proyek di penawaran).
+    public static function canCreate(): bool
+    {
+        return false;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -100,7 +117,7 @@ class ProjectResource extends Resource
                         Select::make('status')
                             ->label('Status')
                             ->options(ProjectStatus::options())
-                            ->default(ProjectStatus::New->value)
+                            ->default(ProjectStatus::Pending->value)
                             ->required()
                             ->native(false),
                         Textarea::make('address')
@@ -121,6 +138,8 @@ class ProjectResource extends Resource
     {
         return $table
             ->stackedOnMobile()
+            // Tabel pendek memotong popover filter; tampilkan sebagai modal.
+            ->filtersLayout(FiltersLayout::Modal)
             ->defaultSort('event_date')
             ->columns([
                 TextColumn::make('event_date')
@@ -159,8 +178,74 @@ class ProjectResource extends Resource
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
+                    // Hanya muncul saat filter "Hanya data yang dihapus" aktif.
+                    ForceDeleteBulkAction::make()
+                        ->visible(fn ($livewire): bool => ($livewire->getTableFilterState('trashed')['value'] ?? null) === '0')
+                        ->accessSelectedRecords()
+                        ->before(function (ForceDeleteBulkAction $action): void {
+                            $lines = $action->getSelectedRecords()
+                                ->filter(fn (Project $project): bool => self::forceDeleteBlockedReason($project) !== null)
+                                ->map(fn (Project $project): string => e($project->name).': '.e(self::forceDeleteBlockedReason($project)))
+                                ->values();
+
+                            if ($lines->isNotEmpty()) {
+                                Notification::make()->warning()->title('Sebagian proyek tidak bisa dihapus permanen')
+                                    ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
+                            }
+                        })
+                        ->authorizeIndividualRecords(fn (Model $record): bool => ! $record instanceof Project || self::forceDeleteBlockedReason($record) === null),
                 ]),
             ]);
+    }
+
+    /**
+     * Penawaran proyek yang sudah disetujui dan belum punya invoice.
+     */
+    public static function invoiceableQuotation(Project $project): ?Quotation
+    {
+        return Quotation::query()
+            ->where('project_id', $project->id)
+            ->where('status', QuotationStatus::Approved)
+            ->whereDoesntHave('invoice')
+            ->latest('id')
+            ->first();
+    }
+
+    public static function createInvoiceAction(): Action
+    {
+        return Action::make('createInvoice')
+            ->label('Buat invoice')
+            ->icon(Heroicon::OutlinedReceiptPercent)
+            ->requiresConfirmation()
+            ->modalHeading('Buat invoice dari penawaran')
+            ->modalDescription('Isi dan total penawaran yang sudah disetujui disalin ke invoice baru.')
+            ->visible(fn (Project $record): bool => self::invoiceableQuotation($record) !== null
+                && (bool) auth()->user()?->can('create', Invoice::class))
+            ->action(function (Project $record) {
+                $quotation = self::invoiceableQuotation($record);
+
+                if ($quotation === null) {
+                    Notification::make()->danger()->title('Tidak ada penawaran yang bisa diinvoice.')->send();
+
+                    return;
+                }
+
+                $invoice = app(CreateInvoiceFromQuotation::class)->execute($quotation);
+
+                return redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
+            });
+    }
+
+    /**
+     * Alasan proyek tidak bisa dihapus permanen; null berarti boleh.
+     * Penawaran dan invoice menahan proyek (restrictOnDelete), termasuk yang sudah dihapus lunak.
+     */
+    public static function forceDeleteBlockedReason(Project $project): ?string
+    {
+        $linked = Quotation::withTrashed()->where('project_id', $project->id)->exists()
+            || Invoice::withTrashed()->where('project_id', $project->id)->exists();
+
+        return $linked ? 'Tidak bisa dihapus permanen: proyek masih punya penawaran atau invoice.' : null;
     }
 
     public static function getRelations(): array

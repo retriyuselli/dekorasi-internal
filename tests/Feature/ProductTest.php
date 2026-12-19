@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Products\Pages\CreateProduct;
+use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\Product;
 use App\Models\ProductItem;
+use App\Models\QuotationItem;
 use App\Models\User;
 use App\Models\VendorItem;
 use App\Modules\Sales\Actions\CalculateDocumentTotals;
@@ -109,5 +111,19 @@ class ProductTest extends TestCase
         $warehouse = User::query()->where('email', 'gudang.agus@dekorasi.local')->firstOrFail();
 
         $this->actingAs($warehouse)->get('/admin/products')->assertOk();
+    }
+
+    public function test_product_used_in_a_quotation_cannot_be_deleted(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+        $used = QuotationItem::query()->whereNotNull('product_id')->firstOrFail()->product;
+
+        Livewire::actingAs($admin)
+            ->test(ListProducts::class)
+            ->assertTableActionDisabled('delete', $used)
+            ->callTableBulkAction('delete', [$used])
+            ->assertNotified('Sebagian produk tidak bisa dihapus');
+
+        $this->assertNotSoftDeleted($used);
     }
 }
