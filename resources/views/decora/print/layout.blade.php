@@ -24,6 +24,7 @@
         th, td { border-bottom: 1px solid #ccc; padding: 7px 6px; text-align: left; vertical-align: top; }
         th { background: #f3f3f3; border-bottom: 1px solid #111; }
         .num { text-align: right; white-space: nowrap; }
+        ul.components { margin: 4px 0 0; padding-left: 16px; color: #555; font-size: 12px; }
         .totals { width: 320px; margin-left: auto; }
         .totals td { border: none; padding: 4px 6px; }
         .totals .grand td { border-top: 1px solid #111; font-weight: bold; font-size: 14px; }

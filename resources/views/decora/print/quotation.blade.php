@@ -50,7 +50,16 @@
             @foreach ($quotation->items as $item)
                 <tr>
                     <td>{{ $loop->iteration }}</td>
-                    <td>{{ $item->description }}</td>
+                    <td>
+                        {{ $item->description }}
+                        @if ($item->product && $item->product->components->isNotEmpty())
+                            <ul class="components">
+                                @foreach ($item->product->components as $component)
+                                    <li>{{ $component->vendorItem?->name }}@if ($component->vendorItem?->vendor) — {{ $component->vendorItem->vendor->name }}@endif · {{ \App\Support\Money::quantity($component->quantity) }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </td>
                     <td class="num">{{ \App\Support\Money::quantity($item->quantity) }}</td>
                     <td class="num">{{ \App\Support\Money::rupiah($item->unit_price) }}</td>
                     <td class="num">{{ \App\Support\Money::rupiah($item->line_total) }}</td>

@@ -21,7 +21,7 @@ class DocumentPrintController extends Controller
     {
         abort_unless($request->user()?->can('view', $quotation), 403);
 
-        $quotation->load(['prospect', 'project', 'items']);
+        $quotation->load(['prospect', 'project', 'items.product.components.vendorItem.vendor']);
 
         return view('decora.print.quotation', [
             'quotation' => $quotation,
