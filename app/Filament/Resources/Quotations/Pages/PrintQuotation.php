@@ -29,11 +29,10 @@ class PrintQuotation extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('buka_tab_baru')
-                ->label('Buka di tab baru')
-                ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                ->url(fn (): string => route('decora.print.quotation', $this->getRecord()))
-                ->openUrlInNewTab(),
+            Action::make('cetak')
+                ->label('Cetak')
+                ->icon(Heroicon::OutlinedPrinter)
+                ->alpineClickHandler("document.getElementById('dokumen-penawaran').contentWindow.print()"),
         ];
     }
 }

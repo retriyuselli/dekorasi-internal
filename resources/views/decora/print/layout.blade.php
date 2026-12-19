@@ -4,9 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('doc-title')</title>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=albert-sans:400,600,700" rel="stylesheet">
     <style>
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 13px; margin: 0; padding: 32px; background: #fff; }
+        body { font-family: 'Albert Sans', Arial, Helvetica, sans-serif; color: #111; font-size: 13px; margin: 0; padding: 32px; background: #fff; }
         .toolbar { margin-bottom: 16px; }
         .toolbar button { padding: 8px 14px; border: 1px solid #999; border-radius: 6px; background: #f5f5f5; cursor: pointer; }
         header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 18px; }

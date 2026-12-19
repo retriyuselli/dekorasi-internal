@@ -409,7 +409,7 @@ class QuotationResource extends Resource
     public static function printAction(): Action
     {
         return Action::make('print')
-            ->label('Cetak')
+            ->label('Details')
             ->icon(Heroicon::OutlinedPrinter)
             ->url(fn (Quotation $record): string => self::getUrl('cetak', ['record' => $record]));
     }
