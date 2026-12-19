@@ -260,4 +260,15 @@ class QuotationTest extends TestCase
 
         $this->assertNotSoftDeleted($linked);
     }
+
+    public function test_quotation_print_page_embeds_the_document_inside_filament(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+        $quotation = Quotation::query()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get('/admin/quotations/'.$quotation->id.'/cetak')
+            ->assertOk()
+            ->assertSee('src="'.route('decora.print.quotation', $quotation).'"', false);
+    }
 }

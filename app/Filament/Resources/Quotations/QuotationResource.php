@@ -10,6 +10,7 @@ use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Quotations\Pages\CreateQuotation;
 use App\Filament\Resources\Quotations\Pages\EditQuotation;
 use App\Filament\Resources\Quotations\Pages\ListQuotations;
+use App\Filament\Resources\Quotations\Pages\PrintQuotation;
 use App\Filament\Resources\Quotations\Pages\ViewQuotation;
 use App\Models\EventType;
 use App\Models\Invoice;
@@ -410,8 +411,7 @@ class QuotationResource extends Resource
         return Action::make('print')
             ->label('Cetak')
             ->icon(Heroicon::OutlinedPrinter)
-            ->url(fn (Quotation $record): string => route('decora.print.quotation', $record))
-            ->openUrlInNewTab();
+            ->url(fn (Quotation $record): string => self::getUrl('cetak', ['record' => $record]));
     }
 
     public static function createProjectAction(): Action
@@ -458,6 +458,7 @@ class QuotationResource extends Resource
             'create' => CreateQuotation::route('/create'),
             'view' => ViewQuotation::route('/{record}'),
             'edit' => EditQuotation::route('/{record}/edit'),
+            'cetak' => PrintQuotation::route('/{record}/cetak'),
         ];
     }
 }
