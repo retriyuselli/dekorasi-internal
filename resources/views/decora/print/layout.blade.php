@@ -24,7 +24,8 @@
         th, td { border-bottom: 1px solid #ccc; padding: 7px 6px; text-align: left; vertical-align: top; }
         th { background: #f3f3f3; border-bottom: 1px solid #111; }
         .num { text-align: right; white-space: nowrap; }
-        .vendor-group { margin-top: 4px; font-size: 12px; color: #444; }
+        .vendor-group { margin-top: 8px; font-size: 12px; color: #444; }
+        .vendor-group + .vendor-group { margin-top: 14px; }
         ol.components { margin: 2px 0 0; padding-left: 18px; }
         .totals { width: 320px; margin-left: auto; }
         .totals td { border: none; padding: 4px 6px; }
