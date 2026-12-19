@@ -7,7 +7,6 @@ use App\Models\Vendor;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditVendor extends EditRecord
@@ -18,12 +17,9 @@ class EditVendor extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make()->before(function (Vendor $record, DeleteAction $action): void {
-                if ($record->isUsedByProducts()) {
-                    Notification::make()->title('Vendor sudah dipakai produk.')->danger()->send();
-                    $action->halt();
-                }
-            }),
+            DeleteAction::make()
+                ->disabled(fn (Vendor $record): bool => VendorResource::deleteBlockedReason($record) !== null)
+                ->tooltip(fn (Vendor $record): ?string => VendorResource::deleteBlockedReason($record)),
             RestoreAction::make(),
         ];
     }

@@ -34,7 +34,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 class VendorResource extends Resource
@@ -129,26 +129,39 @@ class VendorResource extends Resource
                 ActionGroup::make([
                     ViewAction::make(),
                     EditAction::make(),
-                    DeleteAction::make()->before(function (Vendor $record, DeleteAction $action): void {
-                        if ($record->isUsedByProducts()) {
-                            Notification::make()->title('Vendor sudah dipakai produk.')->danger()->send();
-                            $action->halt();
-                        }
-                    }),
+                    DeleteAction::make()
+                        ->disabled(fn (Vendor $record): bool => self::deleteBlockedReason($record) !== null)
+                        ->tooltip(fn (Vendor $record): ?string => self::deleteBlockedReason($record)),
                     RestoreAction::make(),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->before(function (Collection $records, DeleteBulkAction $action): void {
-                        if ($records->contains(fn (Vendor $vendor): bool => $vendor->isUsedByProducts())) {
-                            Notification::make()->title('Ada vendor yang sudah dipakai produk.')->danger()->send();
-                            $action->halt();
-                        }
-                    }),
+                    DeleteBulkAction::make()
+                        ->accessSelectedRecords()
+                        ->before(function (DeleteBulkAction $action): void {
+                            $lines = $action->getSelectedRecords()
+                                ->filter(fn (Vendor $vendor): bool => self::deleteBlockedReason($vendor) !== null)
+                                ->map(fn (Vendor $vendor): string => e($vendor->name).': '.e(self::deleteBlockedReason($vendor)))
+                                ->values();
+
+                            if ($lines->isNotEmpty()) {
+                                Notification::make()->warning()->title('Sebagian vendor tidak bisa dihapus')
+                                    ->body(new HtmlString($lines->implode('<br>')))->persistent()->send();
+                            }
+                        })
+                        ->authorizeIndividualRecords(fn (Model $record): bool => ! $record instanceof Vendor || self::deleteBlockedReason($record) === null),
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Alasan vendor tidak bisa dihapus; null berarti boleh dihapus.
+     */
+    public static function deleteBlockedReason(Vendor $vendor): ?string
+    {
+        return $vendor->isUsedByProducts() ? 'Tidak bisa dihapus: barang vendor ini sudah dipakai paket produk.' : null;
     }
 
     public static function getRelations(): array
