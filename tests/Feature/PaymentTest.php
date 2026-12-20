@@ -109,14 +109,14 @@ class PaymentTest extends TestCase
             ->sum('amount'));
 
         $this->actingAs($director)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertSee($expected)
             ->assertSee('Pembayaran yang tercatat bulan ini');
 
         $this->actingAs($staff)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
-            ->assertSee('Grafik pendapatan hanya tampil bagi peran yang boleh melihat pembayaran.');
+            ->assertSee('Grafik pencapaian hanya tampil bagi peran yang boleh melihat pembayaran.');
     }
 }

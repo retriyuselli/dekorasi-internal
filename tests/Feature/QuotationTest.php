@@ -148,7 +148,7 @@ class QuotationTest extends TestCase
         $director = User::query()->where('email', 'direktur@dekorasi.local')->firstOrFail();
 
         $this->actingAs($director)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertSee('Penawaran Berjalan')
             ->assertSee('Dikirim, menunggu keputusan klien');

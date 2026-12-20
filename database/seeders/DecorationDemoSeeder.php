@@ -52,6 +52,7 @@ class DecorationDemoSeeder extends Seeder
         $this->seedWarehouseContents($company);
         $this->seedProjects($company);
         $this->seedQuotations($company);
+        $this->call(DecorationSalesHistorySeeder::class);
     }
 
     private function seedProducts(Company $company): void

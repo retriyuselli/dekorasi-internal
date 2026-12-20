@@ -1,22 +1,4 @@
-@extends('decora.layout')
-
-@section('title', 'Dashboard')
-@section('nav-dashboard', 'active')
-
-@section('content')
-    <div class="dashboard">
-        <header class="dashboard-hero">
-            <div>
-                <time datetime="{{ now()->format('Y-m') }}">{{ now()->locale('id')->translatedFormat('F Y') }}</time>
-                <h1>Selamat Datang di DECORA ERP</h1>
-                <p>Pantau proyek, pendapatan, dan inventaris dari satu dasbor.</p>
-            </div>
-            <a class="hero-link" href="{{ route('decora.inventory') }}">
-                @include('decora.icon', ['name' => 'box'])
-                Buka inventaris <span aria-hidden="true">↗</span>
-            </a>
-        </header>
-
+<div class="dashboard">
         <section class="kpis" aria-label="Ringkasan operasional">
             <article class="kpi">
                 <div class="kpi-top"><span class="kpi-icon">@include('decora.icon', ['name' => 'folder'])</span><p>Proyek Aktif</p></div>
@@ -43,45 +25,54 @@
         <div class="board">
             <section class="card chart-card">
                 <div class="card-head">
-                    <h2>Pendapatan Bulanan</h2>
+                    <div>
+                        <p style="margin:0 0 4px;font-size:12px;color:var(--muted)">Grafik pencapaian</p>
+                        <h2>Target vs realisasi per bulan</h2>
+                    </div>
                     <span class="chip">Tahun {{ now()->year }}</span>
                 </div>
                 <div class="plot">
                     @php
-                        $maxRevenue = collect($revenueByMonth)->max('value') ?: 0;
+                        $maxRevenue = collect($revenueByMonth)->max(fn (array $bar): float => max($bar['target'], $bar['value'])) ?: 0;
+                        $pct = fn (float $amount): float => $maxRevenue > 0 ? round($amount / $maxRevenue * 100, 2) : 0;
                     @endphp
                     @if (! $canSeeRevenue)
                         <div class="dashboard-empty">
                             <p class="empty-title">Tidak tersedia untuk peran Anda</p>
-                            <p>Grafik pendapatan hanya tampil bagi peran yang boleh melihat pembayaran.</p>
+                            <p>Grafik pencapaian hanya tampil bagi peran yang boleh melihat pembayaran.</p>
                         </div>
                     @elseif ($maxRevenue <= 0)
                         <div class="dashboard-empty">
                             <span class="kpi-icon">@include('decora.icon', ['name' => 'chart'])</span>
-                            <p class="empty-title">Belum ada data pendapatan</p>
-                            <p>Pembayaran yang tercatat akan tampil di grafik ini.</p>
+                            <p class="empty-title">Belum ada data pencapaian</p>
+                            <p>Tagihan dan pembayaran yang tercatat akan tampil di grafik ini.</p>
                         </div>
                     @else
-                        <div style="display:flex;align-items:flex-end;gap:6px;height:200px;padding-top:8px;">
+                        <div style="display:flex;align-items:flex-end;gap:10px;height:220px;padding-top:8px;border-bottom:1px solid #dccfc3;">
                             @foreach ($revenueByMonth as $bar)
-                                <div title="{{ $bar['label'] }}: {{ \App\Support\Money::rupiah($bar['value']) }}" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
-                                    <div style="width:100%;background:#d97706;border-radius:4px 4px 0 0;height:{{ max(2, round($bar['value'] / $maxRevenue * 100)) }}%;"></div>
-                                    <span style="font-size:11px;margin-top:4px;">{{ $bar['label'] }}</span>
+                                @php $achieved = $bar['target'] > 0 && $bar['value'] >= $bar['target']; @endphp
+                                <div title="{{ $bar['label'] }} — Target {{ \App\Support\Money::rupiah($bar['target']) }} · Realisasi {{ \App\Support\Money::rupiah($bar['value']) }}" style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;">
+                                    <div style="flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px;">
+                                        <div style="width:40%;max-width:18px;height:{{ $pct($bar['target']) }}%;background:#ddd1c5;border-radius:6px 6px 0 0;"></div>
+                                        <div style="width:40%;max-width:18px;height:{{ $pct($bar['value']) }}%;background:{{ $achieved ? '#435a4a' : '#8a9891' }};border-radius:6px 6px 0 0;"></div>
+                                    </div>
+                                    <span style="font-size:12px;margin-top:8px;">{{ $bar['label'] }}</span>
                                 </div>
                             @endforeach
                         </div>
                     @endif
                 </div>
                 <div class="legend">
-                    <span><i class="swatch real"></i> Realisasi Pendapatan</span>
-                    <span><i class="swatch target"></i> Target Pendapatan</span>
+                    <span><i class="swatch" style="background:#ddd1c5"></i> Target</span>
+                    <span><i class="swatch" style="background:#8a9891"></i> Pencapaian</span>
+                    <span><i class="swatch" style="background:#435a4a"></i> Tercapai</span>
                 </div>
             </section>
             <section class="card">
                 <div class="card-head">
                     <h2>Jadwal Event Mendatang</h2>
                     @if ($canSeeProjects)
-                        <a href="{{ url('/admin/projects') }}">Lihat proyek <span aria-hidden="true">↗</span></a>
+                        <a href="{{ route('decora.proyek.index') }}">Lihat proyek <span aria-hidden="true">↗</span></a>
                     @endif
                 </div>
                 @if (! $canSeeProjects)
@@ -99,7 +90,7 @@
                             <li>
                                 <span class="dot" aria-hidden="true"></span>
                                 <div>
-                                    <strong>{{ $project->name }}</strong>
+                                    <strong><a href="{{ route('decora.proyek.show', $project) }}">{{ $project->name }}</a></strong>
                                     <span>{{ $project->event_date->locale('id')->translatedFormat('d M Y') }} · {{ $project->prospect?->name ?? 'Tanpa prospek' }}{{ $project->venue ? ' · '.$project->venue : '' }}</span>
                                 </div>
                             </li>
@@ -115,11 +106,30 @@
                     <h2>Peringatan Inventory</h2>
                     <a href="{{ route('decora.inventory') }}">Lihat inventaris <span aria-hidden="true">↗</span></a>
                 </div>
-                <div class="dashboard-empty">
-                    <span class="kpi-icon">@include('decora.icon', ['name' => 'box'])</span>
-                    <p class="empty-title">Peringatan stok belum tersedia</p>
-                    <p>Peringatan muncul setelah jumlah dan batas minimum stok tercatat.</p>
-                </div>
+                @if (! $canSeeItems)
+                    <div class="dashboard-empty">
+                        <p class="empty-title">Tidak tersedia untuk peran Anda</p>
+                        <p>Peringatan stok hanya tampil bagi peran yang boleh membuka data barang.</p>
+                    </div>
+                @elseif ($lowStock->isEmpty())
+                    <div class="dashboard-empty">
+                        <span class="kpi-icon">@include('decora.icon', ['name' => 'box'])</span>
+                        <p class="empty-title">Stok aman</p>
+                        <p>Tidak ada barang yang sudah di bawah stok minimum. Atur batasnya di data barang.</p>
+                    </div>
+                @else
+                    <ul class="pp-list" style="list-style:none;margin:0;padding:0;display:grid;gap:10px;">
+                        @foreach ($lowStock as $row)
+                            <li style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;">
+                                <div>
+                                    <strong>{{ $row['name'] }}</strong>
+                                    <div style="font-size:12px;color:var(--muted)">{{ $row['code'] }} · minimum {{ \App\Support\Money::quantity($row['min']) }} {{ $row['unit'] }}</div>
+                                </div>
+                                <span style="font-weight:700;color:{{ $row['stock'] <= 0 ? '#b4442f' : '#9a6b1f' }};white-space:nowrap">{{ \App\Support\Money::quantity($row['stock']) }} {{ $row['unit'] }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
                 @if ($canSeeWarehouses)
                     <p class="warehouse-count">{{ $warehouseCount }} lokasi gudang tercatat</p>
                 @endif
@@ -153,4 +163,3 @@
             </section>
         </div>
     </div>
-@endsection

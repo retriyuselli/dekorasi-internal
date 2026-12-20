@@ -22,6 +22,7 @@ class Item extends Model
         'category_id',
         'unit_id',
         'vendor_id',
+        'min_quantity',
         'code',
         'name',
         'notes',
@@ -32,6 +33,7 @@ class Item extends Model
     {
         return [
             'is_active' => 'boolean',
+            'min_quantity' => 'decimal:2',
         ];
     }
 

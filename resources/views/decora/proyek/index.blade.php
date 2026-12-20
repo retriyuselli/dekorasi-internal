@@ -1,0 +1,78 @@
+@extends('decora.layouts.profil')
+
+@section('title', 'Proyek')
+@section('crumb')Penjualan & Proyek › <b>Proyek</b>@endsection
+@section('nav-project', 'is-active')
+
+@section('content')
+    <style>
+        .pr-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+        .pr-head h1 { margin: 0; font-size: 1.6rem; font-weight: 700; }
+        .pr-head p { margin: 4px 0 0; color: var(--pp-muted); font-size: 13px; }
+        .pr-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+        .pr-filter input { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--pp-border); background: var(--pp-page); color: var(--pp-ink); font: inherit; font-size: 13px; min-width: 220px; }
+        .pr-chip { padding: 7px 12px; border-radius: 999px; background: var(--pp-card); border: 1px solid var(--pp-border); color: #2e2b27; text-decoration: none; font-size: 12px; }
+        .pr-chip.is-active { background: var(--pp-side); color: #1d221e; border-color: transparent; }
+        .pr-btn { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid #e0d5c8; background: #faf3ed; color: #2e2b27; font: inherit; font-size: 13px; cursor: pointer; }
+        .pr-table { width: 100%; border-collapse: collapse; background: var(--pp-card); border-radius: 18px; overflow: hidden; box-shadow: var(--pp-shadow); }
+        .pr-table th, .pr-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--pp-border); font-size: 13px; vertical-align: middle; }
+        .pr-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--pp-muted); }
+        .pr-table a { color: #2e2b27; font-weight: 600; text-decoration: none; }
+        .pr-table small { color: var(--pp-muted); font-size: 12px; }
+        .pr-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--pp-beige); font-size: 12px; }
+        .pr-badge--berjalan { background: #f3e3c4; color: #7a5316; }
+        .pr-badge--selesai { background: var(--pp-mint); }
+        .pr-badge--cancel { background: var(--pp-rose); color: #7a2e1f; }
+        .pr-empty { padding: 26px; text-align: center; color: var(--pp-muted); }
+        .pr-pager { margin-top: 12px; }
+    </style>
+
+    <header class="pr-head">
+        <div>
+            <h1>Proyek</h1>
+            <p>Daftar acara yang sedang dan pernah dikerjakan.</p>
+        </div>
+    </header>
+
+    <form class="pr-filter" method="get" action="{{ route('decora.proyek.index') }}">
+        <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Cari nama atau kode proyek" maxlength="100">
+        @if ($filters['status'] !== '')<input type="hidden" name="status" value="{{ $filters['status'] }}">@endif
+        <button class="pr-btn" type="submit">Cari</button>
+    </form>
+
+    <nav class="pr-filter" aria-label="Filter status">
+        <a class="pr-chip {{ $filters['status'] === '' ? 'is-active' : '' }}" href="{{ route('decora.proyek.index', array_filter(['q' => $filters['q']])) }}">Semua</a>
+        @foreach ($statuses as $status)
+            <a class="pr-chip {{ $filters['status'] === $status->value ? 'is-active' : '' }}" href="{{ route('decora.proyek.index', array_filter(['q' => $filters['q'], 'status' => $status->value])) }}">{{ $status->label() }}</a>
+        @endforeach
+    </nav>
+
+    <table class="pr-table">
+        <thead>
+            <tr>
+                <th>Proyek</th>
+                <th>Tanggal acara</th>
+                <th>Lokasi</th>
+                <th>Penanggung jawab</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($projects as $project)
+                <tr>
+                    <td>
+                        <a href="{{ route('decora.proyek.show', $project) }}">{{ $project->name }}</a><br>
+                        <small>{{ $project->code }} · {{ $project->prospect?->name ?? 'Tanpa prospek' }}</small>
+                    </td>
+                    <td>{{ $project->event_date?->locale('id')->translatedFormat('d M Y') ?? '—' }}</td>
+                    <td>{{ $project->venue ?: '—' }}</td>
+                    <td>{{ $project->projectManager?->name ?? '—' }}</td>
+                    <td><span class="pr-badge pr-badge--{{ $project->status->value }}">{{ $project->status->label() }}</span></td>
+                </tr>
+            @empty
+                <tr><td colspan="5" class="pr-empty">Belum ada proyek{{ $filters['q'] !== '' || $filters['status'] !== '' ? ' yang cocok dengan pencarian ini' : '' }}.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+    <div class="pr-pager">{{ $projects->links() }}</div>
+@endsection

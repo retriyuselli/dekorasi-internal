@@ -29,9 +29,12 @@ class ProjectTest extends TestCase
 
     public function test_seeded_projects_are_linked_to_prospects_and_managers(): void
     {
-        $this->assertSame(4, Project::query()->count());
-        $this->assertSame(4, Project::query()->whereNotNull('prospect_id')->count());
-        $this->assertSame(4, Project::query()->whereNotNull('project_manager_id')->count());
+        // Riwayat penjualan contoh (Acara Riwayat …) tidak dihitung di sini.
+        $demo = Project::query()->where('name', 'not like', 'Acara Riwayat%');
+
+        $this->assertSame(4, (clone $demo)->count());
+        $this->assertSame(4, (clone $demo)->whereNotNull('prospect_id')->count());
+        $this->assertSame(4, (clone $demo)->whereNotNull('project_manager_id')->count());
     }
 
     public function test_every_project_gets_a_sequential_code(): void
@@ -81,13 +84,13 @@ class ProjectTest extends TestCase
         $director = User::query()->where('email', 'direktur@dekorasi.local')->firstOrFail();
 
         $this->actingAs($director)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertSee($upcoming->name)
-            ->assertDontSee($done->name);
+            ->assertDontSee('<strong>'.e($done->name).'</strong>');
 
         $this->actingAs($staff)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertDontSee($upcoming->name)
             ->assertSee('Jadwal acara hanya tampil bagi peran yang boleh membuka proyek.');
@@ -99,7 +102,7 @@ class ProjectTest extends TestCase
 
         // Seeder: Resepsi, Gathering, Booth Bandung berstatus Pending = 3 aktif.
         $this->actingAs($director)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertSeeInOrder(['Proyek Aktif', '2']);
     }

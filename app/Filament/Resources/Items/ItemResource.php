@@ -77,6 +77,12 @@ class ItemResource extends Resource
                             ->preload()
                             ->required()
                             ->native(false),
+                        TextInput::make('min_quantity')
+                            ->label('Stok minimum')
+                            ->numeric()
+                            ->minValue(0)
+                            ->default(0)
+                            ->helperText('Peringatan muncul di dashboard jika total stok di semua gudang sama dengan atau di bawah angka ini. Isi 0 untuk mematikan.'),
                         Select::make('vendor_id')
                             ->label('Pemasok')
                             ->relationship('vendor', 'name')

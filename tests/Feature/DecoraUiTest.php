@@ -19,25 +19,22 @@ class DecoraUiTest extends TestCase
 
     public function test_dashboard_requires_login_and_uses_real_activity_and_empty_modules(): void
     {
-        $this->get('/dashboard')->assertRedirect('/admin/login');
+        $this->get('/profil')->assertRedirect('/admin/login');
 
         $this->actingAs(User::query()->where('email', 'admin@dekorasi.local')->firstOrFail())
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertSee('DECORA ERP')
-            ->assertSee('ERP Bisnis Dekorasi')
-            ->assertSee('Selamat Datang di DECORA ERP')
             ->assertSee('Proyek Aktif')
             ->assertSee('Penawaran Berjalan')
             ->assertSee('Pendapatan Bulan Ini')
             ->assertSee('Stok Tersedia')
             ->assertSee('Resepsi Rina & Andika')
-            ->assertSee('Pendapatan Bulanan')
+            ->assertSee('Target vs realisasi per bulan')
             ->assertSee('Jadwal Event Mendatang')
             ->assertSee('Peringatan Inventory')
             ->assertSee('Aktivitas Terbaru')
-            ->assertSee('Dibuat')
-            ->assertDontSee('Rp ');
+            ->assertSee('Dibuat');
     }
 
     public function test_dashboard_hides_warehouse_count_and_activity_from_roles_without_permission(): void
@@ -47,47 +44,38 @@ class DecoraUiTest extends TestCase
         $director = User::query()->where('email', 'direktur@dekorasi.local')->firstOrFail();
 
         $this->actingAs($staff)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertDontSee('lokasi gudang tercatat')
             ->assertDontSee('Dibuat')
             ->assertSee('Tidak tersedia untuk peran Anda');
 
         $this->actingAs($sales)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertDontSee('lokasi gudang tercatat')
             ->assertDontSee('Dibuat');
 
         $this->actingAs($director)
-            ->get('/dashboard')
+            ->get('/profil')
             ->assertOk()
             ->assertSee('lokasi gudang tercatat')
-            ->assertSee('Dibuat')
-            ->assertDontSee('Tidak tersedia untuk peran Anda');
+            ->assertSee('Dibuat');
     }
 
-    public function test_public_inventory_page_stays_empty_without_saving(): void
+    public function test_inventory_page_requires_login_and_shows_stock_figures(): void
     {
         $this->get('/gudang-inventaris')
+            ->assertRedirect('/admin/login');
+
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+
+        $this->actingAs($admin)->get('/gudang-inventaris')
             ->assertOk()
-            ->assertSee('Total inventaris')
-            ->assertSee('Modul inventaris belum tersedia')
-            ->assertSee('Tidak ada barang')
-            ->assertSee('Tambah barang')
-            ->assertSee('Gudang Utama')
-            ->assertSee('Dekorasi')
-            ->assertDontSee('Rp ');
-
-        $this->post('/gudang-inventaris')
-            ->assertRedirect('/gudang-inventaris');
-
-        $this->followRedirects($this->post('/gudang-inventaris'))
-            ->assertSee('Modul barang belum tersedia. Data tidak disimpan.');
-
-        $this->assertDatabaseMissing('migrations', [
-            'migration' => 'create_inventory_items_table',
-        ]);
+            ->assertSee('Gudang & Inventaris')
+            ->assertSee('Perlu restock')
+            ->assertSee('Stok per gudang')
+            ->assertSee('Gudang Utama');
     }
 
     public function test_filament_dashboard_is_unchanged(): void

@@ -1,0 +1,152 @@
+@php
+    $user = auth()->user();
+    $roles = $user->getRoleNames();
+    $initials = collect(explode(' ', (string) $user->name))->filter()->take(2)->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
+@endphp
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'Dashboard Profil') — DECORA ERP</title>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=albert-sans:400,500,600,700,800" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/decora.css') }}?v={{ filemtime(public_path('css/decora.css')) }}">
+    <style>
+        /* Palet terang "Pastel Krem" dari profil maknafinance (palette 1). */
+        :root {
+            /* Variabel dari decora.css dipetakan ke palet krem maknafinance, agar bagian dashboard ikut tema. */
+            --bg: #f4ede7; --card: #faf3ed; --line: #e0d5c8; --muted: #675f57; --text: #2e2b27;
+            --green: #46644d; --green-soft: #e4d2be; --navy: #919e97; --navy-2: #2c3538;
+            --pp-font: "Albert Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+            --pp-page: #f4ede7; --pp-card: #faf3ed; --pp-ink: #2e2b27; --pp-ink-2: #48433d; --pp-muted: #675f57;
+            --pp-border: #e0d5c8; --pp-side: #919e97; --pp-side-ink: #1d221e; --pp-side-muted: #2c3538;
+            --pp-beige: #e4d2be; --pp-sand: #e4d2be; --pp-mint: #cbcdc2; --pp-slate: #cfd2d1;
+            --pp-rose: #ebcdbf; --pp-lilac: #ddd6e8; --pp-good: #46644d; --pp-bad: #a0412b;
+            --pp-shadow: 0 2px 6px rgba(46,43,39,.05), 0 12px 28px rgba(46,43,39,.09);
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; background: var(--pp-page); color: var(--pp-ink); font-family: var(--pp-font); font-size: 14px; line-height: 1.45; }
+        a { color: inherit; }
+        .pp-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+        @media (max-width: 1023px) { .pp-shell { grid-template-columns: 1fr; } .pp-side { display: none; } }
+
+        /* Sidebar */
+        .pp-side { background: var(--pp-side); padding: 16px 12px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+        .pp-me { display: flex; align-items: center; gap: 10px; padding: 8px 6px 4px; color: var(--pp-side-ink); text-decoration: none; }
+        .pp-me strong { display: block; font-size: 14px; }
+        .pp-me small { font-size: 12px; color: var(--pp-side-muted); }
+        .pp-avatar { width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 700; background: var(--pp-beige); color: var(--pp-ink); flex-shrink: 0; }
+        .pp-group { background: color-mix(in srgb, #fff 22%, transparent); border-radius: 18px; padding: 8px; display: grid; gap: 6px; }
+        .pp-group h3 { margin: 6px 8px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--pp-side-muted); font-weight: 700; }
+        .pp-link { display: block; padding: 9px 14px; border-radius: 999px; text-decoration: none; color: var(--pp-side-ink); font-size: 13px; }
+        .pp-link:hover { background: color-mix(in srgb, #fff 30%, transparent); }
+        .pp-link.is-active { background: var(--pp-card); color: var(--pp-ink); font-weight: 600; box-shadow: var(--pp-shadow); }
+
+        /* Main */
+        .pp-main { padding: 20px 28px 40px; min-width: 0; }
+        .pp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+        .pp-crumb { font-size: 13px; color: var(--pp-muted); }
+        .pp-crumb b { color: var(--pp-ink); font-weight: 600; }
+        .pp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .pp-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px; border-radius: 999px; background: var(--pp-card); color: var(--pp-ink); border: 1px solid var(--pp-border); text-decoration: none; font-size: 13px; box-shadow: var(--pp-shadow); }
+        .pp-pill--primary { background: var(--pp-side); color: var(--pp-side-ink); border-color: transparent; }
+        .pp-user { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; border-radius: 999px; background: var(--pp-card); border: 1px solid var(--pp-border); text-decoration: none; font-size: 13px; }
+        .pp-user .pp-avatar { width: 32px; height: 32px; font-size: 12px; }
+
+        .pp-hero h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; letter-spacing: -.01em; }
+        .pp-hero p { margin: 6px 0 0; color: var(--pp-muted); }
+        .pp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 26px 0 28px; }
+        @media (min-width: 1100px) { .pp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .pp-stat { border-radius: 18px; padding: 18px; box-shadow: var(--pp-shadow); min-width: 0; }
+        .pp-stat__label { font-size: 11px; color: var(--pp-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .pp-stat__value { margin-top: 10px; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+        .pp-stat__hint { margin-top: 4px; font-size: 12px; color: var(--pp-ink-2); }
+        .pp-tone-mint { background: var(--pp-mint); } .pp-tone-sand { background: var(--pp-sand); } .pp-tone-lilac { background: var(--pp-lilac); }
+        .pp-tone-rose { background: var(--pp-rose); } .pp-tone-beige { background: var(--pp-beige); } .pp-tone-slate { background: var(--pp-slate); }
+
+        .pp-section-title { margin: 0 0 12px; font-size: 1.1rem; font-weight: 700; }
+        .pp-pair { display: grid; gap: 16px; }
+        @media (min-width: 1024px) { .pp-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .pp-panel { border-radius: 18px; background: var(--pp-card); box-shadow: var(--pp-shadow); overflow: hidden; min-width: 0; }
+        .pp-panel__head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--pp-border); }
+        .pp-panel__head h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+        .pp-panel__head a { font-size: 12px; color: var(--pp-muted); text-decoration: none; }
+        .pp-list { display: grid; gap: 10px; padding: 12px; }
+        .pp-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--pp-page); border: 1px solid var(--pp-border); }
+        .pp-row__sub { font-size: 12px; color: var(--pp-muted); overflow-wrap: anywhere; }
+        .pp-row__amount { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .pp-empty { padding: 16px; font-size: 13px; color: var(--pp-muted); }
+        /* Semua widget punya panjang yang sama, baik dalam satu baris maupun antarbaris. */
+        /* Lebar bagian dashboard disamakan dengan kartu di atasnya. */
+        .pp-main .dashboard { max-width: none; margin: 0; padding: 0; }
+        /* Area grafik ikut tema hangat, bukan biru bawaan decora.css. */
+        .chart-card .plot { background: transparent; border-color: var(--pp-border); background-image: repeating-linear-gradient(rgba(0,0,0,0) 0, rgba(0,0,0,0) 28px, rgba(224,213,200,.7) 28px, rgba(224,213,200,.7) 29px); }
+        .dashboard .board { align-items: stretch; }
+        .dashboard .board > .card { height: 100%; min-height: 420px; }
+    </style>
+</head>
+<body>
+<div class="pp-shell">
+    <aside class="pp-side" aria-label="Menu">
+        <a class="pp-me" href="{{ route('decora.profil') }}">
+            <span class="pp-avatar">{{ $initials }}</span>
+            <span><strong>{{ $user->name }}</strong><small style="display:block">{{ $user->email }}</small><small style="display:block">{{ $roles->isNotEmpty() ? $roles->implode(', ') : 'Belum ada peran' }}</small></span>
+        </a>
+
+        <div class="pp-group">
+            <h3>Utama</h3>
+            <a class="pp-link @yield('nav-dashboard')" href="{{ route('decora.profil') }}">Ringkasan</a>
+        </div>
+
+        <div class="pp-group">
+            <h3>Penjualan & Proyek</h3>
+            <a class="pp-link" href="{{ url('/admin/prospects') }}">Prospek</a>
+            <a class="pp-link @yield('nav-project')" href="{{ route('decora.proyek.index') }}">Proyek</a>
+            <a class="pp-link" href="{{ route('decora.penawaran.index') }}">Penawaran</a>
+            <a class="pp-link" href="{{ url('/admin/products') }}">Produk</a>
+            <a class="pp-link" href="{{ url('/admin/vendors') }}">Vendor</a>
+        </div>
+
+        <div class="pp-group">
+            <h3>Operasional</h3>
+            <a class="pp-link" href="{{ route('decora.module', 'proyek') }}">Proyek Dekorasi</a>
+            <a class="pp-link @yield('nav-inventory')" href="{{ route('decora.inventory') }}">Gudang & Inventory</a>
+            <a class="pp-link" href="{{ route('decora.module', 'logistik') }}">Logistik</a>
+            <a class="pp-link" href="{{ route('decora.module', 'crew') }}">Crew & Produksi</a>
+        </div>
+
+        <div class="pp-group">
+            <h3>Keuangan</h3>
+            <a class="pp-link" href="{{ route('decora.module', 'penawaran') }}">Penawaran & Invoice</a>
+            <a class="pp-link" href="{{ route('decora.module', 'laporan') }}">Laporan</a>
+        </div>
+
+        <div class="pp-group">
+            <h3>Sistem</h3>
+            <a class="pp-link" href="{{ url('/admin/pengaturan-perusahaan') }}">Profil Perusahaan</a>
+            <a class="pp-link" href="{{ url('/admin/users') }}">Pengguna & Hak Akses</a>
+            <a class="pp-link" href="{{ url('/admin/log-aktivitas') }}">Activity Log</a>
+        </div>
+    </aside>
+
+    <main class="pp-main">
+        <div class="pp-top">
+            <div class="pp-crumb">@yield('crumb')</div>
+            <div class="pp-actions">
+                <a class="pp-pill" href="{{ route('decora.proyek.index') }}">Proyek</a>
+                <a class="pp-pill" href="{{ route('decora.module', 'crew') }}">Crew</a>
+                <a class="pp-pill" href="{{ route('decora.penawaran.index') }}">Penawaran</a>
+                <a class="pp-pill pp-pill--primary" href="{{ url('/admin/quotations/create') }}">+ Penawaran baru</a>
+                <a class="pp-user" href="{{ route('decora.profil') }}">
+                    {{ $user->name }}
+                    <span class="pp-avatar">{{ $initials }}</span>
+                </a>
+            </div>
+        </div>
+
+        @yield('content')
+    </main>
+</div>
+</body>
+</html>
