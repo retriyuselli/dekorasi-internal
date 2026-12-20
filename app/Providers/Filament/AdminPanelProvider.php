@@ -6,6 +6,7 @@ use App\Filament\Auth\Login;
 use App\Filament\Widgets\MasterDataOverview;
 use App\Http\Middleware\EnsureAppLicense;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use CmsMulti\FilamentClearCache\FilamentClearCachePlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -34,7 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
-            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => view('filament.partials.home-link'))
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => view('filament.partials.home-link'))
             ->userMenuItems([
                 'dashboard-profil' => MenuItem::make()->label('Dashboard Profil')->url(fn (): string => route('decora.profil')),
             ])
@@ -66,6 +67,7 @@ class AdminPanelProvider extends PanelProvider
                     ->navigationGroup('Akses')
                     ->navigationSort(1),
             )
+            ->plugin(FilamentClearCachePlugin::make())
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
