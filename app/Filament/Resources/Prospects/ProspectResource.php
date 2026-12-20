@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Prospects;
 
 use App\Enums\ProspectStatus;
 use App\Enums\ProspectType;
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Prospects\Pages\CreateProspect;
 use App\Filament\Resources\Prospects\Pages\EditProspect;
@@ -41,6 +42,8 @@ use Illuminate\Support\HtmlString;
 
 class ProspectResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Prospect::class;
 
     protected static ?string $navigationLabel = 'Prospek';

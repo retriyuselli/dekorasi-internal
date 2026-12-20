@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Projects;
 
 use App\Enums\ProjectStatus;
 use App\Enums\QuotationStatus;
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Projects\Pages\CreateProject;
@@ -51,6 +52,8 @@ use Illuminate\Validation\Rule;
 
 class ProjectResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Project::class;
 
     protected static ?string $navigationLabel = 'Proyek';

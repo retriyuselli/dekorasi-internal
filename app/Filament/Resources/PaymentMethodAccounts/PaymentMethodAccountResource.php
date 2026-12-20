@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PaymentMethodAccounts;
 
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\Resources\PaymentMethodAccounts\Pages\CreatePaymentMethodAccount;
 use App\Filament\Resources\PaymentMethodAccounts\Pages\EditPaymentMethodAccount;
 use App\Filament\Resources\PaymentMethodAccounts\Pages\ListPaymentMethodAccounts;
@@ -21,6 +22,8 @@ use Filament\Tables\Table;
 
 class PaymentMethodAccountResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = PaymentMethodAccount::class;
 
     protected static ?string $navigationLabel = 'Metode pembayaran';

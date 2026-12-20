@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products;
 
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
@@ -47,6 +48,8 @@ use Illuminate\Support\HtmlString;
 
 class ProductResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Product::class;
 
     protected static ?string $navigationLabel = 'Produk';

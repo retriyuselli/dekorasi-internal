@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Categories;
 
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Categories\Pages\CreateCategory;
 use App\Filament\Resources\Categories\Pages\EditCategory;
@@ -29,6 +30,8 @@ use Filament\Tables\Table;
 
 class CategoryResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Category::class;
 
     protected static ?string $navigationLabel = 'Kategori';

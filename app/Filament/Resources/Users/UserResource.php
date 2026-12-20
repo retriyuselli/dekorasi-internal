@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
@@ -29,6 +30,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class UserResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = User::class;
 
     protected static ?string $navigationLabel = 'Pengguna';

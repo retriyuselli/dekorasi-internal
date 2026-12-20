@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices;
 
 use App\Enums\InvoiceStatus;
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
@@ -29,6 +30,8 @@ use Illuminate\Support\HtmlString;
 
 class InvoiceResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Invoice::class;
 
     protected static ?string $navigationLabel = 'Invoice';

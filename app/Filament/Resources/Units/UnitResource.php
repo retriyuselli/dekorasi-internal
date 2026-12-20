@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Units;
 
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Units\Pages\CreateUnit;
 use App\Filament\Resources\Units\Pages\EditUnit;
@@ -23,6 +24,8 @@ use Filament\Tables\Table;
 
 class UnitResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Unit::class;
 
     protected static ?string $navigationLabel = 'Satuan';

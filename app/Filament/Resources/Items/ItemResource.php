@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Items;
 
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Items\Pages\CreateItem;
 use App\Filament\Resources\Items\Pages\EditItem;
@@ -33,6 +34,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ItemResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Item::class;
 
     protected static ?string $navigationLabel = 'Barang';

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Vendors;
 
 use App\Enums\VendorCategory;
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Vendors\Pages\CreateVendor;
 use App\Filament\Resources\Vendors\Pages\EditVendor;
@@ -40,6 +41,8 @@ use Illuminate\Support\HtmlString;
 
 class VendorResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Vendor::class;
 
     protected static ?string $navigationLabel = 'Vendor';

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Warehouses;
 
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Warehouses\Pages\CreateWarehouse;
 use App\Filament\Resources\Warehouses\Pages\EditWarehouse;
@@ -33,6 +34,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class WarehouseResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Warehouse::class;
 
     protected static ?string $navigationLabel = 'Gudang';

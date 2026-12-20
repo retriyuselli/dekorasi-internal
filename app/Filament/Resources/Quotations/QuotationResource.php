@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Quotations;
 
 use App\Enums\QuotationStatus;
+use App\Filament\Concerns\CountsNavigationBadge;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -57,6 +58,8 @@ use Illuminate\Validation\Rule;
 
 class QuotationResource extends Resource
 {
+    use CountsNavigationBadge;
+
     protected static ?string $model = Quotation::class;
 
     protected static ?string $navigationLabel = 'Penawaran';
