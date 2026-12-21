@@ -32,6 +32,7 @@ class DecoraProjectController extends Controller
         return view('decora.proyek.index', [
             'projects' => $projects,
             'filters' => $filters,
+            'viewMode' => $request->query('view') === 'grid' ? 'grid' : 'tabel',
             'statuses' => ProjectStatus::cases(),
         ]);
     }

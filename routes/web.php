@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/prospek', [DecoraDaftarController::class, 'prospek'])->name('decora.prospek.index');
     Route::get('/produk', [DecoraDaftarController::class, 'produk'])->name('decora.produk.index');
     Route::get('/vendor', [DecoraDaftarController::class, 'vendor'])->name('decora.vendor.index');
+    Route::get('/vendor/{vendor}', [DecoraDaftarController::class, 'vendorShow'])->name('decora.vendor.show');
     Route::get('/penawaran/{quotation}', [DecoraQuotationController::class, 'show'])->name('decora.penawaran.show');
     Route::post('/penawaran/{quotation}/status', [DecoraQuotationController::class, 'updateStatus'])->name('decora.penawaran.status');
 });

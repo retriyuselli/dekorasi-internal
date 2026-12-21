@@ -25,15 +25,19 @@ class DecoraDaftarController extends Controller
             ->latest()
             ->paginate(20)
             ->withQueryString()
-            ->through(fn (Prospect $p): array => [
+            ->through(fn (Prospect $p): array => ['cells' => [
                 $p->name,
                 $p->type->label(),
                 $p->phone ?? '—',
                 $p->event_interest ?? '—',
                 $p->status->label(),
-            ]);
+            ], 'url' => null, 'card' => [
+                'badge' => $p->status->label(),
+                'title' => $p->name,
+                'lines' => [['Jenis', $p->type->label()], ['Telepon', $p->phone ?? '—'], ['Minat acara', $p->event_interest ?? '—']],
+            ]]);
 
-        return $this->render('Prospek', $request, $items, ['Nama', 'Jenis', 'Telepon', 'Minat acara', 'Status'], 'prospects');
+        return $this->render('Prospek', 'Daftar calon klien dan perkembangan pendekatannya.', $request, $items, ['Nama', 'Jenis', 'Telepon', 'Minat acara', 'Status'], 'prospects', true);
     }
 
     public function produk(Request $request): View
@@ -44,14 +48,18 @@ class DecoraDaftarController extends Controller
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString()
-            ->through(fn (Product $p): array => [
+            ->through(fn (Product $p): array => ['cells' => [
                 $p->code ?? '—',
                 $p->name,
                 $p->category?->name ?? '—',
                 Money::rupiah($p->sell_price),
-            ]);
+            ], 'url' => null, 'card' => [
+                'badge' => $p->category?->name ?? 'Tanpa kategori',
+                'title' => $p->name,
+                'lines' => [['Kode', $p->code ?? '—'], ['Harga jual', Money::rupiah($p->sell_price)]],
+            ]]);
 
-        return $this->render('Produk', $request, $items, ['Kode', 'Nama', 'Kategori', 'Harga jual'], 'products');
+        return $this->render('Produk', 'Daftar produk dekorasi yang ditawarkan beserta harga jualnya.', $request, $items, ['Kode', 'Nama', 'Kategori', 'Harga jual'], 'products', true);
     }
 
     public function vendor(Request $request): View
@@ -62,14 +70,29 @@ class DecoraDaftarController extends Controller
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString()
-            ->through(fn (Vendor $v): array => [
+            ->through(fn (Vendor $v): array => ['cells' => [
                 $v->name,
                 $v->category?->label() ?? '—',
                 $v->contact_person ?? '—',
                 $v->phone ?? '—',
-            ]);
+            ], 'url' => route('decora.vendor.show', $v), 'card' => [
+                'badge' => $v->category?->label() ?? 'Tanpa kategori',
+                'title' => $v->name,
+                'lines' => [['Kontak', $v->contact_person ?? '—'], ['Telepon', $v->phone ?? '—']],
+            ]]);
 
-        return $this->render('Vendor', $request, $items, ['Nama', 'Kategori', 'Kontak', 'Telepon'], 'vendors');
+        return $this->render('Vendor', 'Daftar mitra vendor beserta kategori dan kontaknya.', $request, $items, ['Nama', 'Kategori', 'Kontak', 'Telepon'], 'vendors', true);
+    }
+
+    public function vendorShow(Request $request, Vendor $vendor): View
+    {
+        abort_unless($request->user()->can(ShieldPermission::make('viewAny', 'Vendor')), 403);
+
+        return view('decora.daftar.vendor-show', [
+            'vendor' => $vendor,
+            'items' => $vendor->items()->orderBy('name')->get(),
+            'adminUrl' => url('/admin/vendors/'.$vendor->getKey().'/edit'),
+        ]);
     }
 
     /**
@@ -90,14 +113,17 @@ class DecoraDaftarController extends Controller
         });
     }
 
-    private function render(string $title, Request $request, $items, array $headers, string $adminPath): View
+    private function render(string $title, string $subtitle, Request $request, $items, array $headers, string $adminPath, bool $gridView): View
     {
         return view('decora.daftar.index', [
             'title' => $title,
+            'subtitle' => $subtitle,
             'headers' => $headers,
             'items' => $items,
             'q' => (string) $request->query('q'),
             'adminUrl' => url('/admin/'.$adminPath),
+            'canChangeView' => $gridView,
+            'viewMode' => $gridView && $request->query('view') === 'grid' ? 'grid' : 'tabel',
         ]);
     }
 }

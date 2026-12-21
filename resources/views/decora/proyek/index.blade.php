@@ -25,6 +25,16 @@
         .pr-badge--cancel { background: var(--pp-rose); color: #7a2e1f; }
         .pr-empty { padding: 26px; text-align: center; color: var(--pp-muted); }
         .pr-pager { margin-top: 12px; }
+        .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: rgba(255,255,255,.55); border: 1px solid var(--pp-border); }
+        .seg a { padding: 7px 18px; border-radius: 999px; color: var(--pp-muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+        .seg a.is-active { background: var(--pp-side); color: var(--pp-side-ink); }
+        .pr-split { justify-content: space-between; margin-bottom: 14px; }
+        .pr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .pr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+        .pr-card { background: var(--pp-card); border-radius: 18px; padding: 18px; box-shadow: var(--pp-shadow); display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
+        a.pr-card:hover { box-shadow: 0 2px 6px rgba(46,43,39,.08), 0 16px 34px rgba(46,43,39,.14); }
+        .pr-card strong { font-size: 15px; }
+        .pr-card small, .pr-card .muted { color: var(--pp-muted); font-size: 13px; }
     </style>
 
     <header class="pr-head">
@@ -40,39 +50,63 @@
         <button class="pr-btn" type="submit">Cari</button>
     </form>
 
-    <nav class="pr-filter" aria-label="Filter status">
+    <div class="pr-filter pr-split">
+    <nav class="pr-chips" aria-label="Filter status">
         <a class="pr-chip {{ $filters['status'] === '' ? 'is-active' : '' }}" href="{{ route('decora.proyek.index', array_filter(['q' => $filters['q']])) }}">Semua</a>
         @foreach ($statuses as $status)
             <a class="pr-chip {{ $filters['status'] === $status->value ? 'is-active' : '' }}" href="{{ route('decora.proyek.index', array_filter(['q' => $filters['q'], 'status' => $status->value])) }}">{{ $status->label() }}</a>
         @endforeach
     </nav>
+        <nav class="seg" aria-label="Tampilan">
+            <a href="{{ request()->fullUrlWithQuery(['view' => 'tabel']) }}" class="{{ $viewMode === 'tabel' ? 'is-active' : '' }}">Tabel</a>
+            <a href="{{ request()->fullUrlWithQuery(['view' => 'grid']) }}" class="{{ $viewMode === 'grid' ? 'is-active' : '' }}">Grid</a>
+        </nav>
+    </div>
 
-    <table class="pr-table">
-        <thead>
-            <tr>
-                <th>Proyek</th>
-                <th>Tanggal acara</th>
-                <th>Lokasi</th>
-                <th>Penanggung jawab</th>
-                <th>Status</th>
-            </tr>
-        </thead>
-        <tbody>
+    @if ($viewMode === 'grid')
+        <div class="pr-grid">
             @forelse ($projects as $project)
-                <tr>
-                    <td>
-                        <a href="{{ route('decora.proyek.show', $project) }}">{{ $project->name }}</a><br>
-                        <small>{{ $project->code }} · {{ $project->prospect?->name ?? 'Tanpa prospek' }}</small>
-                    </td>
-                    <td>{{ $project->event_date?->locale('id')->translatedFormat('d M Y') ?? '—' }}</td>
-                    <td>{{ $project->venue ?: '—' }}</td>
-                    <td>{{ $project->projectManager?->name ?? '—' }}</td>
-                    <td><span class="pr-badge pr-badge--{{ $project->status->value }}">{{ $project->status->label() }}</span></td>
-                </tr>
+                <a class="pr-card" href="{{ route('decora.proyek.show', $project) }}">
+                    <span class="pr-badge pr-badge--{{ $project->status->value }}" style="align-self:flex-start">{{ $project->status->label() }}</span>
+                    <strong>{{ $project->name }}</strong>
+                    <small>{{ $project->code }} · {{ $project->prospect?->name ?? 'Tanpa prospek' }}</small>
+                    <span class="muted">{{ $project->event_date?->locale('id')->translatedFormat('d M Y') ?? '—' }}</span>
+                    <span class="muted">{{ $project->venue ?: '—' }}</span>
+                    <span class="muted">PJ: {{ $project->projectManager?->name ?? '—' }}</span>
+                </a>
             @empty
-                <tr><td colspan="5" class="pr-empty">Belum ada proyek{{ $filters['q'] !== '' || $filters['status'] !== '' ? ' yang cocok dengan pencarian ini' : '' }}.</td></tr>
+                <p class="pr-empty" style="grid-column:1/-1">Belum ada proyek{{ $filters['q'] !== '' || $filters['status'] !== '' ? ' yang cocok dengan pencarian ini' : '' }}.</p>
             @endforelse
-        </tbody>
-    </table>
+        </div>
+    @else
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>Proyek</th>
+                    <th>Tanggal acara</th>
+                    <th>Lokasi</th>
+                    <th>Penanggung jawab</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($projects as $project)
+                    <tr>
+                        <td>
+                            <a href="{{ route('decora.proyek.show', $project) }}">{{ $project->name }}</a><br>
+                            <small>{{ $project->code }} · {{ $project->prospect?->name ?? 'Tanpa prospek' }}</small>
+                        </td>
+                        <td>{{ $project->event_date?->locale('id')->translatedFormat('d M Y') ?? '—' }}</td>
+                        <td>{{ $project->venue ?: '—' }}</td>
+                        <td>{{ $project->projectManager?->name ?? '—' }}</td>
+                        <td><span class="pr-badge pr-badge--{{ $project->status->value }}">{{ $project->status->label() }}</span></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="pr-empty">Belum ada proyek{{ $filters['q'] !== '' || $filters['status'] !== '' ? ' yang cocok dengan pencarian ini' : '' }}.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    @endif
+
     <div class="pr-pager">{{ $projects->links() }}</div>
 @endsection

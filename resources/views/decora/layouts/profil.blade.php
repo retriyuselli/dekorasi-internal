@@ -122,7 +122,7 @@
             <a class="pp-link @yield('nav-project')" href="{{ route('decora.proyek.index') }}">Proyek</a>
             <a class="pp-link {{ request()->routeIs('decora.penawaran.*') ? 'is-active' : '' }}" href="{{ route('decora.penawaran.index') }}">Penawaran</a>
             <a class="pp-link {{ request()->routeIs('decora.produk.index') ? 'is-active' : '' }}" href="{{ route('decora.produk.index') }}">Produk</a>
-            <a class="pp-link {{ request()->routeIs('decora.vendor.index') ? 'is-active' : '' }}" href="{{ route('decora.vendor.index') }}">Vendor</a>
+            <a class="pp-link {{ request()->routeIs('decora.vendor.*') ? 'is-active' : '' }}" href="{{ route('decora.vendor.index') }}">Vendor</a>
         </div>
 
         <div class="pp-group">

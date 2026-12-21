@@ -39,6 +39,7 @@ class DecoraQuotationController extends Controller
             'statuses' => QuotationStatus::cases(),
             'status' => $status,
             'canUpdate' => $request->user()->can(ShieldPermission::make('update', 'Quotation')),
+            'viewMode' => $request->query('view') === 'grid' ? 'grid' : 'tabel',
         ]);
     }
 

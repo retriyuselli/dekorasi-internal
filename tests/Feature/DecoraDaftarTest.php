@@ -58,4 +58,61 @@ class DecoraDaftarTest extends TestCase
             ->assertSee('href="'.route('decora.produk.index').'"', false)
             ->assertSee('href="'.route('decora.vendor.index').'"', false);
     }
+
+    public function test_vendor_page_switches_between_table_and_grid(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+        $vendor = Vendor::query()->firstOrFail();
+
+        $this->actingAs($admin)->get('/vendor')->assertOk()->assertSee('class="dd-table"', false)->assertDontSee('class="dd-grid"', false);
+        $this->actingAs($admin)->get('/vendor?view=grid')->assertOk()->assertSee('class="dd-grid"', false)->assertSee($vendor->name);
+    }
+
+    public function test_vendor_detail_shows_contact_and_items(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+        $vendor = Vendor::query()->has('items')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('decora.vendor.show', $vendor))
+            ->assertOk()
+            ->assertSee($vendor->name)
+            ->assertSee('Barang dari vendor ini')
+            ->assertSee($vendor->items->first()->name);
+
+        $this->actingAs($admin)->get('/vendor?view=grid')
+            ->assertSee(route('decora.vendor.show', $vendor), false);
+    }
+
+    public function test_penawaran_page_switches_between_table_and_grid(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+
+        $this->actingAs($admin)->get('/penawaran')->assertOk()->assertSee('class="pq-table"', false)->assertDontSee('class="pq-grid"', false);
+        $this->actingAs($admin)->get('/penawaran?view=grid')->assertOk()->assertSee('class="pq-grid"', false)->assertDontSee('class="pq-table"', false);
+    }
+
+    public function test_proyek_page_switches_between_table_and_grid(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+
+        $this->actingAs($admin)->get('/daftar-proyek')->assertOk()->assertSee('class="pr-table"', false)->assertDontSee('class="pr-grid"', false);
+        $this->actingAs($admin)->get('/daftar-proyek?view=grid')->assertOk()->assertSee('class="pr-grid"', false)->assertDontSee('class="pr-table"', false);
+    }
+
+    public function test_produk_page_switches_between_table_and_grid(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+
+        $this->actingAs($admin)->get('/produk')->assertOk()->assertSee('class="dd-table"', false)->assertDontSee('class="dd-grid"', false);
+        $this->actingAs($admin)->get('/produk?view=grid')->assertOk()->assertSee('class="dd-grid"', false)->assertDontSee('class="dd-table"', false);
+    }
+
+    public function test_prospek_page_switches_between_table_and_grid(): void
+    {
+        $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
+
+        $this->actingAs($admin)->get('/prospek')->assertOk()->assertSee('class="dd-table"', false)->assertDontSee('class="dd-grid"', false);
+        $this->actingAs($admin)->get('/prospek?view=grid')->assertOk()->assertSee('class="dd-grid"', false)->assertDontSee('class="dd-table"', false);
+    }
 }
