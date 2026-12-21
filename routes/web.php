@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DecoraAccountController;
+use App\Http\Controllers\DecoraDaftarController;
 use App\Http\Controllers\DecoraHomeController;
 use App\Http\Controllers\DecoraLoginController;
 use App\Http\Controllers\DecoraProfileController;
@@ -34,6 +35,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/daftar-proyek', [DecoraProjectController::class, 'index'])->name('decora.proyek.index');
     Route::get('/daftar-proyek/{project}', [DecoraProjectController::class, 'show'])->name('decora.proyek.show');
     Route::get('/penawaran', [DecoraQuotationController::class, 'index'])->name('decora.penawaran.index');
+    Route::get('/prospek', [DecoraDaftarController::class, 'prospek'])->name('decora.prospek.index');
+    Route::get('/produk', [DecoraDaftarController::class, 'produk'])->name('decora.produk.index');
+    Route::get('/vendor', [DecoraDaftarController::class, 'vendor'])->name('decora.vendor.index');
     Route::get('/penawaran/{quotation}', [DecoraQuotationController::class, 'show'])->name('decora.penawaran.show');
     Route::post('/penawaran/{quotation}/status', [DecoraQuotationController::class, 'updateStatus'])->name('decora.penawaran.status');
 });

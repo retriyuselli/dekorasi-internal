@@ -57,7 +57,7 @@
         .pp-group { background: color-mix(in srgb, #fff 22%, transparent); border-radius: 18px; padding: 8px; display: grid; gap: 6px; }
         .pp-group h3 { margin: 6px 8px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--pp-side-muted); font-weight: 700; }
         .pp-link { display: block; padding: 9px 14px; border-radius: 999px; text-decoration: none; color: var(--pp-side-ink); font-size: 13px; }
-        .pp-link:hover { background: color-mix(in srgb, #fff 30%, transparent); }
+        .pp-link:hover { background: rgba(255,255,255,.35); }
         .pp-link.is-active { background: var(--pp-card); color: var(--pp-ink); font-weight: 600; box-shadow: var(--pp-shadow); }
 
         /* Main */
@@ -118,11 +118,11 @@
 
         <div class="pp-group">
             <h3>Penjualan & Proyek</h3>
-            <a class="pp-link" href="{{ url('/admin/prospects') }}">Prospek</a>
+            <a class="pp-link {{ request()->routeIs('decora.prospek.index') ? 'is-active' : '' }}" href="{{ route('decora.prospek.index') }}">Prospek</a>
             <a class="pp-link @yield('nav-project')" href="{{ route('decora.proyek.index') }}">Proyek</a>
-            <a class="pp-link" href="{{ route('decora.penawaran.index') }}">Penawaran</a>
-            <a class="pp-link" href="{{ url('/admin/products') }}">Produk</a>
-            <a class="pp-link" href="{{ url('/admin/vendors') }}">Vendor</a>
+            <a class="pp-link {{ request()->routeIs('decora.penawaran.*') ? 'is-active' : '' }}" href="{{ route('decora.penawaran.index') }}">Penawaran</a>
+            <a class="pp-link {{ request()->routeIs('decora.produk.index') ? 'is-active' : '' }}" href="{{ route('decora.produk.index') }}">Produk</a>
+            <a class="pp-link {{ request()->routeIs('decora.vendor.index') ? 'is-active' : '' }}" href="{{ route('decora.vendor.index') }}">Vendor</a>
         </div>
 
         <div class="pp-group">
