@@ -39,22 +39,31 @@ class DecorationSalesHistorySeeder extends Seeder
     public function run(): void
     {
         $company = Company::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
-        // Pakai prospek yang sudah berstatus Deal agar jumlah klien dengan proyek tetap sama.
-        $prospects = Prospect::query()->where('company_id', $company->id)->where('status', ProspectStatus::Deal)->orderBy('id')->get();
-
-        if ($prospects->isEmpty()) {
-            return;
-        }
+        // Satu prospek hanya boleh punya satu penawaran: pakai prospek Deal yang belum punya penawaran, sisanya dibuat baru.
+        $free = Prospect::query()
+            ->where('company_id', $company->id)
+            ->where('status', ProspectStatus::Deal)
+            ->whereDoesntHave('quotations')
+            ->orderBy('id')
+            ->get();
 
         $year = now('Asia/Jakarta')->year;
 
         foreach (self::MONTHS as $index => $row) {
-            $prospect = $prospects[$index % $prospects->count()];
             $name = sprintf('Acara Riwayat %02d-%d', $row['month'], $year);
 
             if (Project::query()->where('company_id', $company->id)->where('name', $name)->exists()) {
                 continue;
             }
+
+            $prospect = $free->shift() ?? Prospect::query()->create([
+                'company_id' => $company->id,
+                'name' => sprintf('Klien Riwayat %02d-%d', $row['month'], $year),
+                'type' => 'perorangan',
+                'phone' => sprintf('0812900%05d', $row['month']),
+                'status' => ProspectStatus::Deal,
+                'notes' => 'Klien contoh untuk riwayat penjualan.',
+            ]);
 
             $project = Project::query()->create([
                 'company_id' => $company->id,

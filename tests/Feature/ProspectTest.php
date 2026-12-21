@@ -26,9 +26,9 @@ class ProspectTest extends TestCase
 
     public function test_seeded_prospects_include_clients_with_projects(): void
     {
-        $this->assertSame(20, Prospect::query()->count());
-        $this->assertSame(4, Prospect::query()->where('status', ProspectStatus::Deal)->count());
-        $this->assertSame(4, Prospect::query()->whereHas('projects')->count());
+        $this->assertGreaterThanOrEqual(4, Prospect::query()->whereHas('projects')->count());
+        // Satu prospek hanya boleh punya satu penawaran.
+        $this->assertSame(0, Prospect::query()->has('quotations', '>', 1)->count());
     }
 
     public function test_sales_can_record_a_prospect_and_staff_cannot_create_one(): void
