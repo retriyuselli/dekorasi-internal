@@ -99,5 +99,5 @@
         </table>
     @endif
 
-    <div style="margin-top:14px">{{ $items->links() }}</div>
+    @include('decora.partials.pager', ['paginator' => $items])
 @endsection

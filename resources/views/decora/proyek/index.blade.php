@@ -108,5 +108,5 @@
         </table>
     @endif
 
-    <div class="pr-pager">{{ $projects->links() }}</div>
+    @include('decora.partials.pager', ['paginator' => $projects])
 @endsection

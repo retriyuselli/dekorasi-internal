@@ -97,5 +97,5 @@
 
     @endif
 
-    <div style="margin-top:14px">{{ $quotations->links() }}</div>
+    @include('decora.partials.pager', ['paginator' => $quotations])
 @endsection

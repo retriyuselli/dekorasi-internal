@@ -141,7 +141,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="inv-pager">{{ $items->links() }}</div>
+                @include('decora.partials.pager', ['paginator' => $items])
             @endif
         </section>
 

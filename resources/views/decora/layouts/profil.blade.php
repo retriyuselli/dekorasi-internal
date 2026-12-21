@@ -101,6 +101,12 @@
         .chart-card .plot { background: transparent; border-color: var(--pp-border); background-image: repeating-linear-gradient(rgba(0,0,0,0) 0, rgba(0,0,0,0) 28px, rgba(224,213,200,.7) 28px, rgba(224,213,200,.7) 29px); }
         .dashboard .board { align-items: stretch; }
         .dashboard .board > .card { height: 100%; min-height: 420px; }
+        nav[role="navigation"] svg { width: 16px; height: 16px; flex: none; }
+        .dp-pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 16px; background: var(--pp-card); border-radius: 18px; box-shadow: var(--pp-shadow); font-size: 13px; color: var(--pp-muted); }
+        .dp-ctrl { display: flex; align-items: center; gap: 12px; }
+        .dp-page { font-weight: 700; color: var(--pp-ink); font-variant-numeric: tabular-nums; }
+        .dp-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--pp-border); background: var(--pp-page); color: var(--pp-ink); font-size: 18px; text-decoration: none; }
+        .dp-btn.is-disabled { opacity: .4; }
     </style>
 </head>
 <body>
