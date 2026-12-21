@@ -83,9 +83,6 @@ class DecoraUiTest extends TestCase
         $this->get('/admin')
             ->assertRedirect('/admin/login');
 
-        $this->get('/admin/login')
-            ->assertOk()
-            ->assertDontSee('Modul proyek belum tersedia')
-            ->assertDontSee('Gudang & Inventaris');
+        $this->get('/admin/login')->assertRedirect(route('decora.login'));
     }
 }

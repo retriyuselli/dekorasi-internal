@@ -12,7 +12,7 @@ class ExampleTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Kelola dekorasi.');
-        $response->assertSee('href="/admin/login"', false);
+        $response->assertSee('href="'.route('decora.login').'"', false);
         $response->assertSee('href="/tentang"', false);
         $response->assertSee('href="/kontak"', false);
         $response->assertDontSee('Aktivitas Terbaru');

@@ -2,14 +2,20 @@
 
 use App\Http\Controllers\DecoraAccountController;
 use App\Http\Controllers\DecoraHomeController;
+use App\Http\Controllers\DecoraLoginController;
+use App\Http\Controllers\DecoraProfileController;
 use App\Http\Controllers\DecoraProjectController;
 use App\Http\Controllers\DecoraQuotationController;
-use App\Http\Controllers\DecoraProfileController;
 use App\Http\Controllers\DocumentPrintController;
 use App\Models\Company;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'decora.landing')->name('decora.home');
+Route::get('/masuk', [DecoraLoginController::class, 'create'])->name('decora.login');
+Route::post('/masuk', [DecoraLoginController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('decora.login.store');
+Route::post('/keluar', [DecoraLoginController::class, 'logout'])->name('decora.logout');
 Route::view('/proyek', 'decora.portal.projects')->name('decora.portal.projects');
 Route::view('/inventaris', 'decora.portal.inventory')->name('decora.portal.inventory');
 Route::view('/produksi', 'decora.portal.production')->name('decora.portal.production');

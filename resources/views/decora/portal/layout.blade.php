@@ -27,7 +27,7 @@
                     <a href="{{ route($name) }}" @if (request()->routeIs($name)) aria-current="page" @endif>{{ $label }}</a>
                 @endforeach
             </nav>
-            <a class="portal-label" href="{{ url('/admin/login') }}">Login</a>
+            <a class="portal-label" href="{{ route('decora.login') }}">Login</a>
         </div>
     </header>
 
@@ -63,7 +63,7 @@
             </nav>
             <nav class="footer-nav" aria-label="Akun">
                 <p>Akun</p>
-                <a href="{{ url('/admin/login') }}">Login</a>
+                <a href="{{ route('decora.login') }}">Login</a>
             </nav>
         </div>
         <div class="footer-base">

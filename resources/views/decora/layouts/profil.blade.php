@@ -128,6 +128,11 @@
             <a class="pp-link" href="{{ url('/admin/users') }}">Pengguna & Hak Akses</a>
             <a class="pp-link" href="{{ url('/admin/log-aktivitas') }}">Activity Log</a>
         </div>
+
+        <form method="POST" action="{{ route('decora.logout') }}" style="margin-top:auto">
+            @csrf
+            <button type="submit" class="pp-link" style="width:100%;border:0;background:none;text-align:left;font:inherit;cursor:pointer">Keluar</button>
+        </form>
     </aside>
 
     <main class="pp-main">

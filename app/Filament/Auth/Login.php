@@ -3,33 +3,14 @@
 namespace App\Filament\Auth;
 
 use Filament\Auth\Pages\Login as BaseLogin;
-use Filament\Schemas\Components\Component;
-use SensitiveParameter;
 
+/**
+ * Halaman login Filament tidak dipakai lagi. Semua login lewat /masuk (modal di landing dan halaman login DECORA).
+ */
 class Login extends BaseLogin
 {
-    protected function getEmailFormComponent(): Component
+    public function mount(): void
     {
-        return parent::getEmailFormComponent()
-            ->placeholder((string) env('ADMIN_EMAIL', 'admin@dekorasi.local'));
-    }
-
-    protected function getPasswordFormComponent(): Component
-    {
-        return parent::getPasswordFormComponent()
-            ->placeholder((string) env('ADMIN_PASSWORD', 'password'));
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    protected function getCredentialsFromFormData(#[SensitiveParameter] array $data): array
-    {
-        return [
-            'email' => $data['email'],
-            'password' => $data['password'],
-            'is_active' => true,
-        ];
+        $this->redirect(route('decora.login'), navigate: false);
     }
 }

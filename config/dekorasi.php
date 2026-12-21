@@ -12,4 +12,10 @@ return [
         // verifikasi terakhir masih dalam masa tenggang ini.
         'grace_days' => max(0, (int) env('DEKORASI_LICENSE_GRACE_DAYS', 7)),
     ],
+
+    // Contoh isi form login. Kosong secara default agar tidak tampil di halaman publik. Isi hanya di local.
+    'login_placeholder' => [
+        'email' => env('LOGIN_PLACEHOLDER_EMAIL'),
+        'password' => env('LOGIN_PLACEHOLDER_PASSWORD'),
+    ],
 ];

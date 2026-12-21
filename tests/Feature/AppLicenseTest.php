@@ -130,7 +130,7 @@ class AppLicenseTest extends TestCase
     {
         config(['dekorasi.license.enabled' => false]);
 
-        $this->get('/admin/login')->assertOk();
+        $this->get('/admin/login')->assertRedirect(route('decora.login'));
     }
 
     public function test_admin_is_redirected_to_license_page_when_missing(): void

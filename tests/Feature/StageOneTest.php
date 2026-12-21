@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Auth\Login;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Categories\Pages\EditCategory;
 use App\Filament\Resources\Categories\Pages\ViewCategory;
@@ -40,13 +39,8 @@ class StageOneTest extends TestCase
     {
         $admin = User::query()->where('email', 'admin@dekorasi.local')->firstOrFail();
 
-        Livewire::test(Login::class)
-            ->fillForm([
-                'email' => $admin->email,
-                'password' => 'password',
-            ])
-            ->call('authenticate')
-            ->assertHasNoFormErrors();
+        $this->post('/masuk', ['email' => $admin->email, 'password' => 'password'])
+            ->assertRedirect(route('decora.profil'));
 
         $this->assertAuthenticatedAs($admin);
     }
@@ -58,13 +52,8 @@ class StageOneTest extends TestCase
         ]);
         $user->assignRole(Roles::STAFF);
 
-        Livewire::test(Login::class)
-            ->fillForm([
-                'email' => $user->email,
-                'password' => 'password',
-            ])
-            ->call('authenticate')
-            ->assertHasFormErrors(['email']);
+        $this->post('/masuk', ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors('email');
 
         $this->assertGuest();
     }
