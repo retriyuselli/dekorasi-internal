@@ -25,6 +25,23 @@
             --pp-rose: #ebcdbf; --pp-lilac: #ddd6e8; --pp-good: #46644d; --pp-bad: #a0412b;
             --pp-shadow: 0 2px 6px rgba(46,43,39,.05), 0 12px 28px rgba(46,43,39,.09);
         }
+        .pp-usermenu { margin-top: auto; position: relative; }
+        .pp-usermenu > summary { list-style: none; cursor: pointer; }
+        .pp-usermenu > summary::-webkit-details-marker { display: none; }
+        .pp-usercard { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 22px; background: rgba(250,243,237,.88); border: 1px solid var(--pp-border); }
+        .pp-usercard .pp-avatar { flex: 0 0 auto; }
+        .pp-usertext { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+        .pp-usertext strong { font-size: 14px; color: var(--pp-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pp-usertext small { font-size: 12px; color: var(--pp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pp-chev { width: 18px; height: 18px; color: var(--pp-muted); flex: 0 0 auto; }
+        .pp-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); background: var(--pp-card); border: 1px solid var(--pp-border); border-radius: 26px; padding: 14px 10px; box-shadow: var(--pp-shadow); z-index: 20; }
+        .pp-menu-head { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--pp-muted); padding: 4px 14px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pp-menu-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 11px 14px; border: 0; border-radius: 14px; background: none; color: var(--pp-ink); font: inherit; font-size: 15px; text-decoration: none; text-align: left; cursor: pointer; }
+        .pp-menu-item svg { width: 20px; height: 20px; flex: 0 0 auto; color: var(--pp-muted); }
+        .pp-menu-item:hover { background: rgba(70,100,77,.08); }
+        .pp-menu-danger, .pp-menu-danger svg { color: var(--pp-bad); }
+        .pp-menu-sep { border: 0; border-top: 1px solid var(--pp-border); margin: 8px 6px; }
+        .pp-menu form { margin: 0; }
         * { box-sizing: border-box; }
         html, body { margin: 0; background: var(--pp-page); color: var(--pp-ink); font-family: var(--pp-font); font-size: 14px; line-height: 1.45; }
         a { color: inherit; }
@@ -129,10 +146,37 @@
             <a class="pp-link" href="{{ url('/admin/log-aktivitas') }}">Activity Log</a>
         </div>
 
-        <form method="POST" action="{{ route('decora.logout') }}" style="margin-top:auto">
-            @csrf
-            <button type="submit" class="pp-link" style="width:100%;border:0;background:none;text-align:left;font:inherit;cursor:pointer">Keluar</button>
-        </form>
+        <details class="pp-usermenu">
+            <summary class="pp-usercard">
+                <span class="pp-avatar">{{ $initials }}</span>
+                <span class="pp-usertext"><strong>{{ $user->name }}</strong><small>{{ $roles->isNotEmpty() ? $roles->first() : 'Belum ada peran' }} · {{ $user->email }}</small></span>
+                <svg class="pp-chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg>
+            </summary>
+            <div class="pp-menu" role="menu">
+                <div class="pp-menu-head">{{ mb_strtoupper($user->name) }} · {{ mb_strtoupper($roles->first() ?? 'Tanpa peran') }}</div>
+                <a class="pp-menu-item" role="menuitem" href="{{ route('decora.profil.edit') }}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+                    Edit profil
+                </a>
+                <a class="pp-menu-item" role="menuitem" href="{{ url('/admin/pengaturan-perusahaan') }}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+                    Pengaturan
+                </a>
+                <hr class="pp-menu-sep">
+                <a class="pp-menu-item" role="menuitem" href="{{ url('/admin') }}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>
+                    Admin Panel
+                </a>
+                <hr class="pp-menu-sep">
+                <form method="POST" action="{{ route('decora.logout') }}">
+                    @csrf
+                    <button type="submit" class="pp-menu-item pp-menu-danger" role="menuitem">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+                        Keluar
+                    </button>
+                </form>
+            </div>
+        </details>
     </aside>
 
     <main class="pp-main">

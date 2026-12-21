@@ -9,7 +9,6 @@
         <header class="pp-hero">
             <h1>{{ $greeting }}, {{ $firstName }}</h1>
             <p>{{ $dateLabel }} · Ringkasan penjualan dan proyek</p>
-            <p style="margin-top:10px"><a class="pp-pill" href="{{ route('decora.profil.edit') }}">Edit profil</a></p>
         </header>
 
         <section class="pp-stats" aria-label="Ringkasan">
