@@ -73,6 +73,13 @@
             <div class="mt-2 text-xs text-gray-500">
                 Total penjualan {{ \App\Support\Money::rupiah($pl['revenue']) }} − total modal {{ \App\Support\Money::rupiah($pl['cost']) }}
             </div>
+            <div class="mt-3 border-t border-gray-200 pt-3 text-sm dark:border-white/10">
+                <div class="flex justify-between"><span>Biaya aktual (pengeluaran)</span><span class="tabular-nums">{{ \App\Support\Money::rupiah($pl['actual_cost']) }}</span></div>
+                <div class="flex justify-between" style="font-weight: 700;"><span>Laba aktual</span><span class="tabular-nums {{ $pl['actual_profit'] >= 0 ? 'text-success-600' : 'text-danger-600' }}">{{ \App\Support\Money::rupiah($pl['actual_profit']) }}</span></div>
+                @if ($pl['actual_cost'] > $pl['cost'] + 0.005)
+                    <div class="mt-1 text-xs text-danger-600">Biaya aktual melebihi modal rencana {{ \App\Support\Money::rupiah($pl['actual_cost'] - $pl['cost']) }}.</div>
+                @endif
+            </div>
         </x-filament::section>
         <x-filament::section heading="Sudah dibayar">
             <div class="text-2xl tabular-nums" style="font-weight: 700;">{{ \App\Support\Money::rupiah($pl['paid']) }}</div>

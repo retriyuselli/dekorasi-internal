@@ -30,6 +30,9 @@ class Vendor extends Model
         'phone',
         'email',
         'address',
+        'bank_name',
+        'account_number',
+        'account_holder',
     ];
 
     protected function casts(): array

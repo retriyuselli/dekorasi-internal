@@ -13,7 +13,7 @@
         .pd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         .pd-table th, .pd-table td { padding: 10px 8px; border-bottom: 1px solid var(--pp-border); text-align: left; }
         .pd-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .pd-table a { color: #2e2b27; font-weight: 600; text-decoration: none; }
+        .pd-table a { color: var(--pp-ink); font-weight: 600; text-decoration: none; }
         .pd-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--pp-beige); font-size: 12px; }
         .pd-muted { color: var(--pp-muted); font-size: 13px; }
     </style>

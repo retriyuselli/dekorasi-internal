@@ -48,13 +48,13 @@
                             <p>Tagihan dan pembayaran yang tercatat akan tampil di grafik ini.</p>
                         </div>
                     @else
-                        <div style="display:flex;align-items:flex-end;gap:10px;height:220px;padding-top:8px;border-bottom:1px solid #dccfc3;">
+                        <div style="display:flex;align-items:flex-end;gap:10px;height:220px;padding-top:8px;border-bottom:1px solid var(--pp-border);">
                             @foreach ($revenueByMonth as $bar)
                                 @php $achieved = $bar['target'] > 0 && $bar['value'] >= $bar['target']; @endphp
                                 <div title="{{ $bar['label'] }} — Target {{ \App\Support\Money::rupiah($bar['target']) }} · Realisasi {{ \App\Support\Money::rupiah($bar['value']) }}" style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;">
                                     <div style="flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px;">
-                                        <div style="width:40%;max-width:18px;height:{{ $pct($bar['target']) }}%;background:#ddd1c5;border-radius:6px 6px 0 0;"></div>
-                                        <div style="width:40%;max-width:18px;height:{{ $pct($bar['value']) }}%;background:{{ $achieved ? '#435a4a' : '#8a9891' }};border-radius:6px 6px 0 0;"></div>
+                                        <div style="width:40%;max-width:18px;height:{{ $pct($bar['target']) }}%;background:var(--pp-beige);border-radius:6px 6px 0 0;"></div>
+                                        <div style="width:40%;max-width:18px;height:{{ $pct($bar['value']) }}%;background:{{ $achieved ? 'var(--pp-good)' : 'var(--pp-side)' }};border-radius:6px 6px 0 0;"></div>
                                     </div>
                                     <span style="font-size:12px;margin-top:8px;">{{ $bar['label'] }}</span>
                                 </div>
@@ -63,9 +63,9 @@
                     @endif
                 </div>
                 <div class="legend">
-                    <span><i class="swatch" style="background:#ddd1c5"></i> Target</span>
-                    <span><i class="swatch" style="background:#8a9891"></i> Pencapaian</span>
-                    <span><i class="swatch" style="background:#435a4a"></i> Tercapai</span>
+                    <span><i class="swatch" style="background:var(--pp-beige)"></i> Target</span>
+                    <span><i class="swatch" style="background:var(--pp-side)"></i> Pencapaian</span>
+                    <span><i class="swatch" style="background:var(--pp-good)"></i> Tercapai</span>
                 </div>
             </section>
             <section class="card">
@@ -125,7 +125,7 @@
                                     <strong>{{ $row['name'] }}</strong>
                                     <div style="font-size:12px;color:var(--muted)">{{ $row['code'] }} · minimum {{ \App\Support\Money::quantity($row['min']) }} {{ $row['unit'] }}</div>
                                 </div>
-                                <span style="font-weight:700;color:{{ $row['stock'] <= 0 ? '#b4442f' : '#9a6b1f' }};white-space:nowrap">{{ \App\Support\Money::quantity($row['stock']) }} {{ $row['unit'] }}</span>
+                                <span style="font-weight:700;color:{{ $row['stock'] <= 0 ? 'var(--pp-bad)' : 'var(--pp-warn)' }};white-space:nowrap">{{ \App\Support\Money::quantity($row['stock']) }} {{ $row['unit'] }}</span>
                             </li>
                         @endforeach
                     </ul>

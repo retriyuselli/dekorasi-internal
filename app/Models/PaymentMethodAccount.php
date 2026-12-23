@@ -19,6 +19,7 @@ class PaymentMethodAccount extends Model
         'bank_name',
         'account_number',
         'account_name',
+        'opening_balance',
         'is_active',
     ];
 
@@ -26,6 +27,7 @@ class PaymentMethodAccount extends Model
     {
         return [
             'is_active' => 'boolean',
+            'opening_balance' => 'decimal:2',
         ];
     }
 

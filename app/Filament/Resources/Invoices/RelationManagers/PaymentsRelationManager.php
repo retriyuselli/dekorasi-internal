@@ -39,7 +39,7 @@ class PaymentsRelationManager extends RelationManager
                     ->required(),
                 DatePicker::make('paid_on')
                     ->label('Tanggal bayar')
-                    ->default(now())
+                    ->default(fn () => now('Asia/Jakarta')->toDateString())
                     ->required()
                     ->native(false)
                     ->displayFormat('d M Y'),

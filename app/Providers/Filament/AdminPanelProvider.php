@@ -57,6 +57,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigationGroups([
                 NavigationGroup::make('Penjualan & Proyek'),
+                NavigationGroup::make('Keuangan'),
+                NavigationGroup::make('Pengeluaran'),
                 NavigationGroup::make('Master Data'),
                 NavigationGroup::make('Pengaturan'),
                 NavigationGroup::make('Akses'),

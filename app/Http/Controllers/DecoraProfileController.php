@@ -6,9 +6,9 @@ use App\Enums\InvoiceStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\ProspectStatus;
 use App\Enums\QuotationStatus;
+use App\Models\IncomeEntry;
 use App\Models\Invoice;
 use App\Models\Item;
-use App\Models\Payment;
 use App\Models\Project;
 use App\Models\Prospect;
 use App\Models\Quotation;
@@ -82,8 +82,8 @@ class DecoraProfileController extends Controller
         $canSeeActivities = $user->can(ShieldPermission::make('viewAny', 'Activity'));
         $canSeeProjects = $user->can(ShieldPermission::make('viewAny', 'Project'))
             && Schema::hasTable('projects');
-        $canSeeRevenue = $user->can(ShieldPermission::make('viewAny', 'Payment'))
-            && Schema::hasTable('payments');
+        $canSeeRevenue = $user->can(ShieldPermission::make('viewAny', 'OtherIncome'))
+            && Schema::hasTable('other_incomes');
         $canSeeQuotations = $user->can(ShieldPermission::make('viewAny', 'Quotation'))
             && Schema::hasTable('quotations');
 
@@ -124,8 +124,9 @@ class DecoraProfileController extends Controller
 
     private function revenueBetween(\DateTimeInterface $from, \DateTimeInterface $until): float
     {
-        return (float) Payment::query()
-            ->whereBetween('paid_on', [$from, $until])
+        // Pemasukan = pembayaran proyek + pendapatan lain (bukan pembayaran invoice, agar tidak dobel).
+        return (float) IncomeEntry::query()
+            ->whereBetween('date', [$from, $until])
             ->sum('amount');
     }
 
@@ -154,8 +155,6 @@ class DecoraProfileController extends Controller
                 'unit' => $item->unit?->symbol ?? '',
             ]);
     }
-
-
 
     /**
      * Target = total tagihan (invoice) yang terbit di bulan itu, realisasi = pembayaran masuk di bulan itu.

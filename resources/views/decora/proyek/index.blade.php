@@ -11,21 +11,21 @@
         .pr-head p { margin: 4px 0 0; color: var(--pp-muted); font-size: 13px; }
         .pr-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
         .pr-filter input { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--pp-border); background: var(--pp-page); color: var(--pp-ink); font: inherit; font-size: 13px; min-width: 220px; }
-        .pr-chip { padding: 7px 12px; border-radius: 999px; background: var(--pp-card); border: 1px solid var(--pp-border); color: #2e2b27; text-decoration: none; font-size: 12px; }
-        .pr-chip.is-active { background: var(--pp-side); color: #1d221e; border-color: transparent; }
-        .pr-btn { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid #e0d5c8; background: #faf3ed; color: #2e2b27; font: inherit; font-size: 13px; cursor: pointer; }
+        .pr-chip { padding: 7px 12px; border-radius: 999px; background: var(--pp-card); border: 1px solid var(--pp-border); color: var(--pp-ink); text-decoration: none; font-size: 12px; }
+        .pr-chip.is-active { background: var(--pp-side); color: var(--pp-side-ink); border-color: transparent; }
+        .pr-btn { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--pp-border); background: var(--pp-card); color: var(--pp-ink); font: inherit; font-size: 13px; cursor: pointer; }
         .pr-table { width: 100%; border-collapse: collapse; background: var(--pp-card); border-radius: 18px; overflow: hidden; box-shadow: var(--pp-shadow); }
         .pr-table th, .pr-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--pp-border); font-size: 13px; vertical-align: middle; }
         .pr-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--pp-muted); }
-        .pr-table a { color: #2e2b27; font-weight: 600; text-decoration: none; }
+        .pr-table a { color: var(--pp-ink); font-weight: 600; text-decoration: none; }
         .pr-table small { color: var(--pp-muted); font-size: 12px; }
         .pr-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--pp-beige); font-size: 12px; }
-        .pr-badge--berjalan { background: #f3e3c4; color: #7a5316; }
+        .pr-badge--berjalan { background: var(--pp-warn-bg); color: var(--pp-warn-ink); }
         .pr-badge--selesai { background: var(--pp-mint); }
-        .pr-badge--cancel { background: var(--pp-rose); color: #7a2e1f; }
+        .pr-badge--cancel { background: var(--pp-rose); color: var(--pp-bad-ink); }
         .pr-empty { padding: 26px; text-align: center; color: var(--pp-muted); }
         .pr-pager { margin-top: 12px; }
-        .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: rgba(255,255,255,.55); border: 1px solid var(--pp-border); }
+        .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--pp-glass); border: 1px solid var(--pp-border); }
         .seg a { padding: 7px 18px; border-radius: 999px; color: var(--pp-muted); font-size: 13px; font-weight: 600; text-decoration: none; }
         .seg a.is-active { background: var(--pp-side); color: var(--pp-side-ink); }
         .pr-split { justify-content: space-between; margin-bottom: 14px; }
@@ -52,9 +52,9 @@
 
     <div class="pr-filter pr-split">
     <nav class="pr-chips" aria-label="Filter status">
-        <a class="pr-chip {{ $filters['status'] === '' ? 'is-active' : '' }}" href="{{ route('decora.proyek.index', array_filter(['q' => $filters['q']])) }}">Semua</a>
+        <a class="pr-chip {{ $filters['status'] === '' ? 'is-active' : '' }}" href="{{ route('decora.proyek.index', array_filter(['q' => $filters['q'], 'view' => $viewMode === 'grid' ? 'grid' : null])) }}">Semua</a>
         @foreach ($statuses as $status)
-            <a class="pr-chip {{ $filters['status'] === $status->value ? 'is-active' : '' }}" href="{{ route('decora.proyek.index', array_filter(['q' => $filters['q'], 'status' => $status->value])) }}">{{ $status->label() }}</a>
+            <a class="pr-chip {{ $filters['status'] === $status->value ? 'is-active' : '' }}" href="{{ route('decora.proyek.index', array_filter(['q' => $filters['q'], 'status' => $status->value, 'view' => $viewMode === 'grid' ? 'grid' : null])) }}">{{ $status->label() }}</a>
         @endforeach
     </nav>
         <nav class="seg" aria-label="Tampilan">

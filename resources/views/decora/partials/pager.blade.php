@@ -1,3 +1,4 @@
+@if ($paginator->total() > 0)
 <div class="dp-pager">
     <span class="dp-info">{{ $paginator->firstItem() ?? 0 }}–{{ $paginator->lastItem() ?? 0 }} dari {{ $paginator->total() }}</span>
     <div class="dp-ctrl">
@@ -14,3 +15,4 @@
         @endif
     </div>
 </div>
+@endif

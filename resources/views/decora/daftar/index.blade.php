@@ -9,12 +9,12 @@
         .dd-head h1 { margin: 0; font-size: 1.5rem; font-weight: 700; }
         .dd-sub { margin: 4px 0 0; color: var(--pp-muted); font-size: 14px; }
         .dd-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        .dd-seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: rgba(255,255,255,.55); border: 1px solid var(--pp-border); }
+        .dd-seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--pp-glass); border: 1px solid var(--pp-border); }
         .dd-seg a { padding: 7px 18px; border-radius: 999px; color: var(--pp-muted); font-size: 13px; font-weight: 600; text-decoration: none; }
         .dd-seg a.is-active { background: var(--pp-side); color: var(--pp-side-ink); }
         .dd-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
         .dd-search { display: flex; gap: 8px; align-items: center; }
-        .dd-search input { height: 40px; min-width: 240px; border: 1px solid var(--pp-border); border-radius: 999px; padding: 0 16px; font: inherit; background: #fffdfa; color: var(--pp-ink); }
+        .dd-search input { height: 40px; min-width: 240px; border: 1px solid var(--pp-border); border-radius: 999px; padding: 0 16px; font: inherit; background: var(--pp-card); color: var(--pp-ink); }
         .dd-search button, .dd-btn { height: 40px; padding: 0 16px; border-radius: 999px; border: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
         .dd-search button { background: var(--pp-side); color: var(--pp-side-ink); }
         .dd-btn { background: var(--pp-card); color: var(--pp-ink); border: 1px solid var(--pp-border); }
@@ -65,7 +65,8 @@
     @if (($viewMode ?? 'tabel') === 'grid')
         <div class="dd-grid">
             @forelse ($items as $row)
-                <a class="dd-card" href="{{ $row['url'] ?? '#' }}">
+                @php($tag = isset($row['url']) ? 'a' : 'div')
+                <{{ $tag }} class="dd-card" @isset($row['url']) href="{{ $row['url'] }}" @endisset>
                     <span class="dd-badge">{{ $row['card']['badge'] }}</span>
                     <h3>{{ $row['card']['title'] }}</h3>
                     <dl>
@@ -73,7 +74,7 @@
                             <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
                         @endforeach
                     </dl>
-                </a>
+                </{{ $tag }}>
             @empty
                 <p class="dd-empty">Belum ada data{{ $q !== '' ? ' untuk pencarian ini' : '' }}.</p>
             @endforelse

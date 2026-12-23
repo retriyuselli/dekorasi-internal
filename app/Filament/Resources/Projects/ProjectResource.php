@@ -13,6 +13,7 @@ use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Projects\Pages\ProjectProfitLoss;
 use App\Filament\Resources\Projects\Pages\ViewProject;
 use App\Filament\Resources\Projects\RelationManagers\ProjectAdditionsRelationManager;
+use App\Filament\Resources\Projects\RelationManagers\ProjectExpensesRelationManager;
 use App\Filament\Resources\Projects\RelationManagers\ProjectPaymentsRelationManager;
 use App\Filament\Resources\Projects\RelationManagers\ProjectReductionsRelationManager;
 use App\Filament\Resources\Projects\RelationManagers\QuotationsRelationManager;
@@ -258,6 +259,7 @@ class ProjectResource extends Resource
             ProjectAdditionsRelationManager::class,
             ProjectReductionsRelationManager::class,
             ProjectPaymentsRelationManager::class,
+            ProjectExpensesRelationManager::class,
             ActivitiesRelationManager::class,
         ];
     }

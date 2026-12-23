@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\NotaDinasCategory;
 use App\Enums\ProjectStatus;
 use App\Enums\ProspectStatus;
 use App\Enums\QuotationStatus;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Project extends Model
@@ -125,6 +127,17 @@ class Project extends Model
     }
 
     /**
+     * Pengeluaran proyek, lewat rincian Nota Dinas yang menunjuk proyek ini.
+     *
+     * @return HasManyThrough<Expense, NotaDinasDetail, $this>
+     */
+    public function expenses(): HasManyThrough
+    {
+        return $this->hasManyThrough(Expense::class, NotaDinasDetail::class, 'project_id', 'nota_dinas_detail_id')
+            ->where('expenses.type', NotaDinasCategory::Project->value);
+    }
+
+    /**
      * Laba rugi internal proyek: penawaran disetujui tanpa PPN, ditambah penambahan, dikurangi pengurangan.
      *
      * @return array<string, float>
@@ -140,6 +153,7 @@ class Project extends Model
         $costAdditions = (float) $additions->sum(fn (ProjectAddition $addition): float => (float) $addition->cost_price * (float) $addition->quantity);
         $reductions = (float) $this->reductions()->sum('amount');
         $paid = (float) $this->payments()->sum('amount');
+        $actualCost = (float) $this->expenses()->sum('expenses.amount');
 
         $revenue = $revenueQuotation + $revenueAdditions - $reductions;
         $cost = $costQuotation + $costAdditions;
@@ -153,6 +167,8 @@ class Project extends Model
             'cost_additions' => $costAdditions,
             'cost' => $cost,
             'gross_profit' => $revenue - $cost,
+            'actual_cost' => $actualCost,
+            'actual_profit' => $revenue - $actualCost,
             'paid' => $paid,
             'outstanding' => $revenue - $paid,
         ];

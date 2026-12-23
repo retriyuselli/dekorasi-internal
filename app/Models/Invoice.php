@@ -118,4 +118,3 @@ class Invoice extends Model
         $this->forceFill(['paid_amount' => $paid, 'status' => $status])->saveQuietly();
     }
 }
-

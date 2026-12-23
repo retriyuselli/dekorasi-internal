@@ -128,7 +128,7 @@ class QuotationResource extends Resource
                                 ->helperText('Setelah disetujui, penawaran tidak bisa diubah lagi.'),
                             DatePicker::make('issue_date')
                                 ->label('Tanggal penawaran')
-                                ->default(now())
+                                ->default(fn () => now('Asia/Jakarta')->toDateString())
                                 ->required()
                                 ->native(false)
                                 ->displayFormat('d M Y'),

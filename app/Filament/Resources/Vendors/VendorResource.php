@@ -29,6 +29,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -63,16 +65,26 @@ class VendorResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Data vendor')->icon(Heroicon::OutlinedBuildingStorefront)->description('Pemasok atau rekanan. Harga barang dan jasa dicatat di tab Harga.')
-                    ->schema([
-                        TextInput::make('name')->label('Nama (Perusahaan / Perorangan)')->required()->maxLength(255),
-                        Select::make('category')->label('Kategori')->options(VendorCategory::options())->required()->native(false),
-                        TextInput::make('contact_person')->label('Narahubung')->maxLength(255),
-                        TextInput::make('phone')->label('Telepon')->tel()->maxLength(50),
-                        TextInput::make('email')->label('Email')->email()->maxLength(255),
-                        Textarea::make('address')->label('Alamat')->rows(3)->columnSpanFull(),
-                    ])
-                    ->columns(['default' => 1, 'md' => 2]),
+                Tabs::make('vendor')->tabs([
+                    Tab::make('Data vendor')->icon(Heroicon::OutlinedBuildingStorefront)->schema([
+                        Section::make('Data vendor')->icon(Heroicon::OutlinedBuildingStorefront)->description('Pemasok atau rekanan. Harga barang dan jasa dicatat di tab Harga.')
+                            ->schema([
+                                TextInput::make('name')->label('Nama (Perusahaan / Perorangan)')->required()->maxLength(255),
+                                Select::make('category')->label('Kategori')->options(VendorCategory::options())->required()->native(false),
+                                TextInput::make('contact_person')->label('Narahubung')->maxLength(255),
+                                TextInput::make('phone')->label('Telepon')->tel()->maxLength(50),
+                                TextInput::make('email')->label('Email')->email()->maxLength(255),
+                                Textarea::make('address')->label('Alamat')->rows(3)->columnSpanFull(),
+                            ])
+                            ->columns(['default' => 1, 'md' => 2]),
+                    ]),
+                    Tab::make('Informasi bank')->icon(Heroicon::OutlinedBuildingLibrary)->schema([
+                        TextInput::make('bank_name')->label('Nama bank')->placeholder('Contoh: BCA')->maxLength(100),
+                        TextInput::make('account_number')->label('Nomor rekening')->maxLength(50)
+                            ->rule('regex:/^[0-9 .-]+$/')->validationMessages(['regex' => 'Nomor rekening hanya boleh berisi angka.']),
+                        TextInput::make('account_holder')->label('Nama pemilik rekening')->maxLength(150)->columnSpanFull(),
+                    ])->columns(['default' => 1, 'md' => 2]),
+                ]),
             ])
             ->columns(1);
     }

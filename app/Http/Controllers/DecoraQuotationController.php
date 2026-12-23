@@ -26,9 +26,13 @@ class DecoraQuotationController extends Controller
         abort_unless($request->user()->can(ShieldPermission::make('viewAny', 'Quotation')), 403);
 
         $status = $request->query('status');
+        $q = trim((string) $request->string('q'));
 
         $quotations = Quotation::query()
             ->with('prospect')
+            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
+                ->where('number', 'like', '%'.$q.'%')
+                ->orWhereHas('prospect', fn ($p) => $p->where('name', 'like', '%'.$q.'%'))))
             ->when($status, fn ($query) => $query->where('status', $status))
             ->latest('issue_date')
             ->paginate(20)
@@ -38,6 +42,7 @@ class DecoraQuotationController extends Controller
             'quotations' => $quotations,
             'statuses' => QuotationStatus::cases(),
             'status' => $status,
+            'q' => $q,
             'canUpdate' => $request->user()->can(ShieldPermission::make('update', 'Quotation')),
             'viewMode' => $request->query('view') === 'grid' ? 'grid' : 'tabel',
         ]);

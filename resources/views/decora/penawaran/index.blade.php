@@ -20,10 +20,13 @@
         .pq-flash { margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: var(--pp-mint); font-size: 13px; }
         .pq-flash--error { background: var(--pp-rose); }
         .pq-empty { padding: 24px; text-align: center; color: var(--pp-muted); }
-        .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: rgba(255,255,255,.55); border: 1px solid var(--pp-border); }
+        .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--pp-glass); border: 1px solid var(--pp-border); }
         .seg a { padding: 7px 18px; border-radius: 999px; color: var(--pp-muted); font-size: 13px; font-weight: 600; text-decoration: none; }
         .seg a.is-active { background: var(--pp-side); color: var(--pp-side-ink); }
-        .pq-bar { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+        .pq-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+        .pq-search input { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--pp-border); background: var(--pp-page); color: var(--pp-ink); font: inherit; font-size: 13px; min-width: 220px; }
+        .pq-search button { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--pp-border); background: var(--pp-card); color: var(--pp-ink); font: inherit; font-size: 13px; cursor: pointer; }
+        .pq-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
         .pq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
         .pq-card { background: var(--pp-card); border-radius: 18px; padding: 18px; box-shadow: var(--pp-shadow); display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
         a.pq-card:hover { box-shadow: 0 2px 6px rgba(46,43,39,.08), 0 16px 34px rgba(46,43,39,.14); }
@@ -37,18 +40,25 @@
             <h1>Penawaran</h1>
             <p class="pq-sub">Daftar penawaran harga yang dibuat untuk prospek beserta statusnya.</p>
         </div>
-        <nav class="pq-filter" aria-label="Filter status">
-            <a href="{{ route('decora.penawaran.index') }}" class="{{ $status ? '' : 'is-active' }}">Semua</a>
-            @foreach ($statuses as $item)
-                <a href="{{ route('decora.penawaran.index', ['status' => $item->value]) }}" class="{{ $status === $item->value ? 'is-active' : '' }}">{{ $item->label() }}</a>
-            @endforeach
-        </nav>
     </div>
 
     @if (session('status'))<div class="pq-flash">{{ session('status') }}</div>@endif
     @if (session('error'))<div class="pq-flash pq-flash--error">{{ session('error') }}</div>@endif
 
+    <form class="pq-search" method="get" action="{{ route('decora.penawaran.index') }}">
+        <input type="search" name="q" value="{{ $q }}" placeholder="Cari nomor atau nama prospek" maxlength="100">
+        @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
+        @if ($viewMode === 'grid')<input type="hidden" name="view" value="grid">@endif
+        <button type="submit">Cari</button>
+    </form>
+
     <div class="pq-bar">
+        <nav class="pq-filter" aria-label="Filter status">
+            <a href="{{ route('decora.penawaran.index', array_filter(['q' => $q, 'view' => $viewMode === 'grid' ? 'grid' : null])) }}" class="{{ $status ? '' : 'is-active' }}">Semua</a>
+            @foreach ($statuses as $item)
+                <a href="{{ route('decora.penawaran.index', array_filter(['q' => $q, 'status' => $item->value, 'view' => $viewMode === 'grid' ? 'grid' : null])) }}" class="{{ $status === $item->value ? 'is-active' : '' }}">{{ $item->label() }}</a>
+            @endforeach
+        </nav>
         <nav class="seg" aria-label="Tampilan">
             <a href="{{ request()->fullUrlWithQuery(['view' => 'tabel']) }}" class="{{ $viewMode === 'tabel' ? 'is-active' : '' }}">Tabel</a>
             <a href="{{ request()->fullUrlWithQuery(['view' => 'grid']) }}" class="{{ $viewMode === 'grid' ? 'is-active' : '' }}">Grid</a>
@@ -66,7 +76,7 @@
                     <span class="total">{{ \App\Support\Money::rupiah($quotation->total) }}</span>
                 </a>
             @empty
-                <p class="pq-empty" style="grid-column:1/-1">Belum ada penawaran{{ $status ? ' dengan status ini' : '' }}.</p>
+                <p class="pq-empty" style="grid-column:1/-1">Belum ada penawaran{{ $q !== '' ? ' untuk pencarian ini' : ($status ? ' dengan status ini' : '') }}.</p>
             @endforelse
         </div>
     @else
@@ -90,7 +100,7 @@
                     <td class="num">{{ \App\Support\Money::rupiah($quotation->total) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="pq-empty">Belum ada penawaran{{ $status ? ' dengan status ini' : '' }}.</td></tr>
+                <tr><td colspan="5" class="pq-empty">Belum ada penawaran{{ $q !== '' ? ' untuk pencarian ini' : ($status ? ' dengan status ini' : '') }}.</td></tr>
             @endforelse
         </tbody>
         </table>
